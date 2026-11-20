@@ -66,7 +66,7 @@ func fakeClient(inv tg.Invoker, events chan<- model.Event) *Client {
 	return &Client{api: api, peers: peers.Options{}.Build(api), sender: message.NewSender(api),
 		dl: downloader.NewDownloader(), dlSem: make(chan struct{}, 3), ulSem: make(chan struct{}, 2), fillSem: make(chan struct{}, 2),
 		seen: map[int64]peers.Peer{}, fills: map[[2]int64]uint64{}, pinFetched: map[int64]bool{}, polls: map[int64]pollRef{},
-		Poster: model.Poster{Events: events}}
+		botMenus: map[int64]model.EvBotMenu{}, Poster: model.Poster{Events: events}}
 }
 
 // next : the event the method under test posts. Every network method of the

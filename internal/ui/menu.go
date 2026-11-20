@@ -333,6 +333,12 @@ func (u *UI) menuDo(m *ctxMenu, key string) {
 		u.menuPoll(m, key)
 		return
 	}
+	if cmd, ok := strings.CutPrefix(key, "cmd:"); ok { // the menu of a bot (/menu)
+		if c := m.win.Chat; c != nil {
+			u.send(u.winFor(c), "/"+cmd) // as the bot gave it: it knows its command by that text
+		}
+		return
+	}
 	if m.item != nil { // message: the entry is the key of the selection
 		u.setSel(m.win, m.item)
 		u.selKey(m.win, []rune(key)[0])

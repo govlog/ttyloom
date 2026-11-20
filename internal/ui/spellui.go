@@ -245,6 +245,8 @@ type inputMap struct {
 	multi      bool
 	start      int // first draft line shown
 	cli, cliLo int // cursor line and its first rune shown
+	// marks : the marks before the prompt, on its line (markClick).
+	marks []render.Action
 }
 
 // inputRuneAt gives the rune index of the draft under the screen cell (x, y),

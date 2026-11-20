@@ -41,6 +41,8 @@ var helpTopics = []topic{
 	{"/me", "help_me", "chats"},
 	{"/shrug", "help_shrug", "chats"},
 	{"/poll", "help_poll", "chats"},
+	{"/keyboard", "help_keyboard", "chats"},
+	{"/menu", "help_menu", "chats"},
 	{"/away", "help_away", "chats"},
 	{"/chats", "help_chats", "chats"},
 	{"/net", "help_net", "chats"},

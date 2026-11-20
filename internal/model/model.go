@@ -629,6 +629,18 @@ type EvPoll struct {
 	Poll   *Poll
 	Min    bool
 }
+
+// BotCmd : one command of the menu of a bot. Cmd has no leading "/". Both are
+// raw: the UI cleans them.
+type BotCmd struct{ Cmd, Desc string }
+
+// EvBotMenu : the menu of the bot of a private chat (BotMenu). Web : the menu
+// button of the bot opens a web app, which ttyloom does not show.
+type EvBotMenu struct {
+	ChatID   int64
+	Commands []BotCmd
+	Web      bool
+}
 type EvInfo struct {
 	ChatID int64
 	ID     int

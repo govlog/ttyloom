@@ -57,7 +57,7 @@ type Client struct {
 	connEv   atomic.Pointer[model.Event]
 	connWake chan struct{}
 
-	mu sync.Mutex // guards seen, floodUntil, gifUser, fills, stickers, pinFetched and polls
+	mu sync.Mutex // guards seen, floodUntil, gifUser, fills, stickers, pinFetched, polls and botMenus
 	// ponytail: session cache with no eviction, a few hundred bytes per peer
 	// seen; move to an LRU if an account ever sees tens of thousands.
 	seen       map[int64]peers.Peer // peers already seen, by TDLib id: names with no network
@@ -79,12 +79,21 @@ type Client struct {
 	// copy seen last gets the counts of such an update. An LRU, or a list of
 	// messages per poll, if either ever shows.
 	polls map[int64]pollRef
+	// botMenus : the menu of each bot (LoadBotMenu), by bot id, for the
+	// session. Only a read that worked is kept.
+	// ponytail: never read again: a bot that changes its commands shows them
+	// at the next session (UpdateBotCommands would bring them). Two opens
+	// before the first answer both ask (a mark of the read in flight, as
+	// pinFetched, would stop that). Both cheap while a bot rarely changes its
+	// menu.
+	botMenus map[int64]model.EvBotMenu
 }
 
 func New(cfg Config, events chan<- model.Event) *Client {
 	c := &Client{Poster: model.Poster{Events: events}, cfg: cfg, dl: downloader.NewDownloader(),
 		dlSem: make(chan struct{}, 3), ulSem: make(chan struct{}, 2), seen: map[int64]peers.Peer{}, fills: map[[2]int64]uint64{},
-		fillSem: make(chan struct{}, 2), pinFetched: map[int64]bool{}, polls: map[int64]pollRef{}, connWake: make(chan struct{}, 1)}
+		fillSem: make(chan struct{}, 2), pinFetched: map[int64]bool{}, polls: map[int64]pollRef{}, botMenus: map[int64]model.EvBotMenu{},
+		connWake: make(chan struct{}, 1)}
 	lg := logger{c}
 	// The gap handler is built before the client (it is its UpdateHandler); it
 	// hands over to c.hook, wired after the peers are made.

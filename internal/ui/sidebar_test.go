@@ -536,7 +536,7 @@ func TestSectionRows(t *testing.T) {
 
 // TestViewRows : one line less with the separator (/set separator).
 func TestViewRows(t *testing.T) {
-	u := &UI{cfg: &config.Config{}, t: &term.Term{Rows: 24}}
+	u := &UI{cfg: &config.Config{}, t: &term.Term{Rows: 24}, ws: NewWindows()}
 	if got := u.viewRows(); got != 22 {
 		t.Fatalf("without separator: %d", got)
 	}

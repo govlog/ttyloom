@@ -174,6 +174,12 @@ type PollSender interface {
 	SendPoll(ctx context.Context, chat *Chat, p PollSpec, tmpID int64)
 }
 
+// BotMenu : a backend that reads the menu of a bot, for its private chat
+// (Chat.Bot). EvBotMenu back; nothing when the read fails: no menu to show.
+type BotMenu interface {
+	LoadBotMenu(ctx context.Context, chat *Chat)
+}
+
 // AllCaps : every capability on — Telegram, and the tests that draw a message
 // with nothing gated off.
 func AllCaps() Caps {

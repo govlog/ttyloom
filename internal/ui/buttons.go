@@ -32,7 +32,8 @@ type pressKey struct {
 // callback goes to the bot; a link asks first and names where it goes; a
 // copy goes to the clipboard; a profile opens the private chat of its user
 // when it is known (the id of a user is the one of that chat); a keyboard
-// button sends its label. Anything else says it does nothing here.
+// button sends its label, and a keyboard for one use hides then. Anything
+// else says it does nothing here.
 func (u *UI) pressButton(it *Item, btn *model.Button) {
 	m := it.Msg
 	if u.selfOf(m.Net).Bot { // drawn, but a bot account presses nothing
@@ -65,6 +66,12 @@ func (u *UI) pressButton(it *Item, btn *model.Button) {
 			return
 		}
 		u.send(u.winFor(c), btn.Label) // raw: the bot knows its button by that very text
+		if kb := m.Keyboard; kb != nil && kb.SingleUse {
+			// ponytail: hidden in memory only — after a restart the panel shows
+			// again while the history still carries the keyboard; keep kbHidden
+			// in the cache if that ever matters.
+			u.hideKb(c.Key(), true)
+		}
 	default: // BtnOff
 		u.flash(i18n.T("press_unsupported"))
 	}
@@ -173,12 +180,18 @@ func (u *UI) answer(e model.EvAnswer) {
 }
 
 // openButtons : palette b, and the "… N more" line under a long grid — every
-// button of the message of it in a menu, one entry each, its label cleaned.
-// The rows are kept with the menu: an entry presses the button it showed,
-// even when the bot changes them meanwhile. A list taller than the screen
-// scrolls, like any menu.
+// button of the message of it in a menu (btnMenu).
 func (u *UI) openButtons(w *Window, it *Item) {
-	rows := it.Msg.Buttons
+	x, y := u.actAnchor(it, render.KeyButton, render.KeyMoreButtons)
+	u.menu = btnMenu(w, it, it.Msg.Buttons, x, y)
+}
+
+// btnMenu : rows, buttons of the message of it (under it, or its keyboard),
+// in a menu at (x, y), one entry each, its label cleaned. The rows are kept
+// with the menu: an entry presses the button it showed, even when the bot
+// changes them meanwhile. A list taller than the screen scrolls, like any
+// menu.
+func btnMenu(w *Window, it *Item, rows [][]model.Button, x, y int) *ctxMenu {
 	var es []menuEntry
 	for r, row := range rows {
 		for c, b := range row {
@@ -189,8 +202,7 @@ func (u *UI) openButtons(w *Window, it *Item) {
 			es = append(es, menuEntry{label: label, key: fmt.Sprintf("btn:%d:%d", r, c)})
 		}
 	}
-	x, y := u.actAnchor(it, render.KeyButton, render.KeyMoreButtons)
-	u.menu = &ctxMenu{item: it, win: w, btns: rows, entries: es, x: x, y: y}
+	return &ctxMenu{item: it, win: w, btns: rows, entries: es, x: x, y: y}
 }
 
 // menuButton runs the entry "btn:<row>:<col>" of the list of buttons.

@@ -19,6 +19,14 @@ func (u *UI) commandNames() cmdNames {
 	if !u.canPoll(u.inputChat(u.view())) {
 		n.general = slices.DeleteFunc(n.general, func(s string) bool { return s == "/poll" })
 	}
+	// /keyboard and /menu only where they show something, for the same
+	// reason: elsewhere /k and /men stay free.
+	if kbItem(u.view()) == nil {
+		n.general = slices.DeleteFunc(n.general, func(s string) bool { return s == "/keyboard" })
+	}
+	if c := panelChat(u.view()); c == nil || len(u.botMenus[c.Key()].Commands) == 0 {
+		n.general = slices.DeleteFunc(n.general, func(s string) bool { return s == "/menu" })
+	}
 	win := u.win(u.view())
 	for _, m := range u.mods {
 		inCtx := host{u}.ContextNet(win, m.Name()) != ""

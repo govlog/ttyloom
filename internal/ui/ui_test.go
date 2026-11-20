@@ -647,6 +647,8 @@ type fakeBackend struct {
 	votes  [][]string       // Vote calls: the ids of the options chosen
 	voteOn []string         // Vote calls: "<chat title>:<id>"
 	polls  []model.PollSpec // SendPoll calls
+	// Bot keyboard and menu (botkb_test.go).
+	menus int // LoadBotMenu calls
 }
 
 func (f *fakeBackend) Caps() model.Caps { return f.caps }
@@ -700,6 +702,8 @@ func (f *fakeBackend) Vote(_ context.Context, c *model.Chat, id int, optionIDs [
 func (f *fakeBackend) SendPoll(_ context.Context, _ *model.Chat, p model.PollSpec, _ int64) {
 	f.polls = append(f.polls, p)
 }
+
+func (f *fakeBackend) LoadBotMenu(context.Context, *model.Chat) { f.menus++ }
 
 // net routes by the Net of the chat; nil for a nil chat, one not stamped, or
 // one whose network is gone. Every call site skips the call on nil.

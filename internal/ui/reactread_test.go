@@ -168,13 +168,18 @@ func TestActClickGoesToFirstUnread(t *testing.T) {
 	}
 }
 
-// screenRow draws the whole screen and gives its first row that holds sub,
-// "" when none.
-func screenRow(u *UI, out *bytes.Buffer, sub string) string {
+// screen draws the whole screen and gives what the terminal shows.
+func screen(u *UI, out *bytes.Buffer) *intro.Screen {
 	out.Reset()
 	u.repaint()
 	u.draw()
-	s := intro.Parse(out.String(), u.t.Cols, u.t.Rows)
+	return intro.Parse(out.String(), u.t.Cols, u.t.Rows)
+}
+
+// screenRow draws the whole screen and gives its first row that holds sub,
+// "" when none.
+func screenRow(u *UI, out *bytes.Buffer, sub string) string {
+	s := screen(u, out)
 	for y := range s.Rows {
 		var b strings.Builder
 		for _, c := range s.Cells[y*s.Cols : (y+1)*s.Cols] {

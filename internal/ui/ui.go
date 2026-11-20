@@ -169,6 +169,9 @@ type UI struct {
 	flashURL    string                  // link of flashMsg (a bot's answer): the terminal opens it on a click, never ttyloom
 	pressing    map[pressKey]time.Time  // bot buttons waiting for their answer, since (buttons.go)
 	checks      map[msgKey][]bool       // boxes of a multiple-choice poll checked and not sent yet, by rank (poll.go)
+	kbHidden    map[model.ChatKey]bool  // keyboard panels of bots hidden ([⌨], a single-use key pressed), by chat (botkb.go)
+	kbTop       int                     // first line of the keyboard panel shown: the wheel scrolls it
+	kbDrawn     []rowHit                // lines of the keyboard panel of the last frame, for the mouse
 	pager       *pager                  // page waiting to be shown, only one at a time
 	pasteAsk    string                  // multiline paste waiting for a decision (e/c/a)
 	pasteAt     time.Time               // when pasteAsk opened (typedAhead)
@@ -270,6 +273,10 @@ type UI struct {
 	// hookWait : the hook runs in flight. Waiting on it is what lets a test
 	// read what a run left, as bgWait does for the cache.
 	hookWait sync.WaitGroup
+
+	// botMenus : the menu of commands of the bot of a private chat, by chat
+	// (EvBotMenu, botkb.go).
+	botMenus map[model.ChatKey]model.EvBotMenu
 
 	// dispatchNet : network of the envelope being dispatched. The events that
 	// name a chat by a bare id read it back. UI goroutine only.
@@ -1211,7 +1218,9 @@ func (u *UI) cells() (cellW, cellH, maxCols, maxRows int) {
 	if pixelMode(u.images) {
 		cellW, cellH = u.t.CellW, u.t.CellH
 	}
-	return cellW, cellH, min(60, u.width()-8), max(u.viewRows()*40/100, 3)
+	// areaRows, not viewRows: an image keeps its size when the keyboard panel
+	// of a bot shows or hides.
+	return cellW, cellH, min(60, u.width()-8), max(u.areaRows()*40/100, 3)
 }
 
 // --- events ---
@@ -1483,6 +1492,8 @@ func (u *UI) event(ev model.Event) {
 		u.answer(e)
 	case model.EvPoll:
 		u.pollUpdate(e)
+	case model.EvBotMenu:
+		u.botMenu(e)
 	case model.EvInfo:
 		u.info(e)
 	case model.EvWho:
@@ -1591,6 +1602,7 @@ func (u *UI) newMessage(e model.EvNewMessage) {
 				x.AddEcho(&m)
 			}
 		}
+		u.kbLive(w, &m) // the keyboard of a bot, its request for a reply
 	}
 	// Read on the screen: current window or aggregated view, and only when
 	// the terminal has the focus — away, nobody reads.
@@ -2120,6 +2132,7 @@ func (u *UI) goTo(n int) {
 			u.loadHistory(w, 0)
 		}
 	}
+	u.botShow(w)
 	// Media of the history replayed from the disk cache: no EvHistory covers
 	// them when the window is already loaded (sync with nothing new), and
 	// freeImages left them at MediaNone.
@@ -2220,6 +2233,7 @@ func (u *UI) attach(w *Window, c *model.Chat) {
 	u.sideReveal()
 	if w == u.view() { // hidden window: the scroll of the shown box stays
 		u.loadParts()
+		u.botShow(w)
 	}
 	if u.selfOf(c.Net).Bot {
 		w.Loaded, w.Full = true, true // a bot has no access to the history

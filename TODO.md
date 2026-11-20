@@ -3,6 +3,7 @@
 ## Planned
 - Pinned messages: an unpin shows the next pin only when it is already loaded; the server is not asked for the one before. Telegram bot mode has no banner at opening (a bot cannot search); the live updates still show.
 - Discord: threads and forums (listing then sending), voice channels and categories, resolving a nickname (`/query @name`, `/join`), `/whois`, contact book, read receipts, stickers, location cards.
+- Discord: bot buttons and components, polls, slash commands of applications (Telegram only so far; arikawa reads neither the poll field nor interaction events).
 - `/set lang`: the “seen <date>” presence keeps the previous language until the next event (accepted ceiling).
 - Telegram: "delete the chat" on a basic group could also leave it, as the official apps do.
 - IRC: retry a first connection that fails, and back off between reconnections.

@@ -1217,10 +1217,14 @@ func (u *UI) layout() (x0, width int) {
 
 func (u *UI) width() int { _, w := u.layout(); return w }
 
-// viewRows gives the height of the message area — one line less with the
-// separator line above the status bar (/set separator), and less again when
-// the expanded input zone is open.
-func (u *UI) viewRows() int {
+// viewRows gives the height of the message area: areaRows, less the
+// keyboard panel of a bot.
+func (u *UI) viewRows() int { return u.areaRows() - u.kbRows() }
+
+// areaRows gives the rows the message area shares with the keyboard panel —
+// one line less with the separator line above the status bar (/set
+// separator), and less again when the expanded input zone is open.
+func (u *UI) areaRows() int {
 	v := u.t.Rows - 1 - u.inputRows()
 	if u.cfg.Separator {
 		v--

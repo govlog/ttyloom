@@ -144,6 +144,12 @@ func (u *UI) mouse(m term.MouseEvent) {
 			return
 		}
 	}
+	if u.kbMouse(m) { // the keyboard panel of a bot takes its wheel and its clicks
+		return
+	}
+	if m.Press && m.Button == 0 && m.Y+1 == u.inMap.top && u.markClick(m.X) { // [≡ Menu], [⌨]
+		return
+	}
 	if r, ok := u.jumpRect(); ok && u.jumpShown && m.Press && m.Button == 0 && r.hits(m.Y, m.X, 1, 1) {
 		u.view().Scroll = 0 // pill "↓ last message"
 		return

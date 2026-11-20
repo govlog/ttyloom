@@ -708,6 +708,8 @@ global again. A single network has no tabs.
 | `/fold [section]` | Toggle a sidebar section by key, such as `telegram` or `discord:Gophers`, or a displayed-name prefix. No argument lists sections and their collapsed/expanded state. |
 | `/mute [name]`, `/unmute [name]` | Mute the conversation of the window, or the one named (exact name or prefix): no bell, no notification and no pulse in the sidebar, even on a mention; its unread count stays, dimmed, in its own line only (not in `[Act: …]` nor in the count of its tab). A section key of the sidebar (the keys of `/fold`, such as `/mute discord:Gophers`; Tab completes them) mutes a whole section instead, a Discord server for example: all its conversations, the ones that come later too, its header dimmed, and a muted server goes after the other servers of its network whatever the sort, however many unread messages it holds; in the windows list its windows take the darkest colour, like the oldest ones. A conversation with that exact name comes first. `/mute` alone in a window with no conversation lists the muted conversations and sections. Saved in `muted.toml` (`chats`, `sections`); the network is not told. A section is known by its name: a server renamed must be muted again. |
 | `/poll [-m] question \| option 1 \| option 2` | Create a poll in the conversation of the window (Telegram, bot accounts included). See [Messages](#messages). |
+| `/keyboard [toggle]` | List the keys of the bot keyboard of the conversation, Enter sends one; `toggle` hides its panel or shows it again, as `[⌨]` does (Telegram). See [Messages](#messages). |
+| `/menu` | List the commands of the bot of a private conversation, as `[≡ Menu]` does (Telegram). See [Messages](#messages). |
 | `/note [text]`, `/unnote` | A local one-line note on the conversation of the window, shown in a red banner at the top like a pinned message — and over one while it is there. `/note` alone shows it, a new `/note` replaces it, `/unnote` removes it. Saved in `notes.toml`; the network is not told. On Telegram and Discord a note belongs to the account that wrote it: another account on the same network does not see it. On IRC it belongs to the network, and a nick change keeps it. |
 | `/history N`, `/hist N` | Load N older messages, 50 by default and at most what a window keeps (2000, or `cache_messages` when higher); PgUp at the top also loads older history. |
 | `/clear`, `/c` | Clear the current window. Ctrl+L only clears the screen: the lines stay in the history. `/clear` keeps the disk history too: the next write merges the window into the file instead of replacing it. |
@@ -1145,6 +1147,26 @@ of a link. Web apps, games, payments and buttons behind a password are drawn
 dimmed: a click on one only says it is not supported. A bot account sees the
 buttons but cannot press them.
 
+A Telegram bot can also send a keyboard with its message. Its keys show in a
+panel between the messages and the status bar, a third of the message area at
+most: the wheel over the panel scrolls a taller keyboard, and past 12 rows a
+`… N more` line lists every key. A click on a key sends its label to the bot,
+as a message of yours. The panel shows the newest keyboard of the conversation
+until the bot sends another one or takes it back.
+`[⌨]` before the prompt hides the panel and shows it again; a keyboard for one
+use hides once a key is pressed, and the next keyboard of the bot shows.
+`/keyboard` lists the keys, and Enter sends the one chosen; `/keyboard toggle`
+does what `[⌨]` does. A key that asks for your phone number, your location or a
+web app is drawn dimmed and only says it is not supported. When a bot asks for
+a reply and its message comes in the window shown while nothing is typed, the
+input replies to that message, as `p` does.
+
+In a private conversation with a bot, `[≡ Menu]` before the prompt lists the
+commands of the bot, each with its description; Enter or a click sends the one
+chosen, `/start` for example. `/menu` opens the same list. A bot whose menu
+button opens a web app, with no command, shows `[≡ Menu]` dimmed: ttyloom cannot
+show a web app, and a click says so.
+
 A Telegram poll shows under its message: `📊` and its question, then one line
 per option. Before your vote, each option has a box, `( )`, or `[ ]` for a
 multiple choice, and the last line counts the votes. A click on an option
@@ -1239,7 +1261,7 @@ toggles and goes out plain.
 | PgUp/PgDn | Scroll history. An image cut by the edge of the window shows its visible part, so the scroll moves line by line over it. Scrolled up, a pill `↓ last message` at the bottom right of the messages brings back to the end on a click. |
 | Ctrl+L | Clear the window like a terminal `clear`: the lines stay in the history, Page Up or the wheel brings them back. |
 | Ctrl+C, `/quit`, `/exit` | Quit. |
-| Wheel | Scroll three message lines; at the top, load history. Over the sidebar with hover tracking, switch existing windows. |
+| Wheel | Scroll three message lines; at the top, load history. Over the sidebar with hover tracking, switch existing windows. Over the keyboard panel of a bot, scroll its keys. |
 | Click a link | Open it with `xdg-open`; a masked link, or the label of a link preview, asks "Open `<url>`?" first when its visible text is not its target. A plain link still opens at once. |
 | Click an inline image | Open the viewer. Shift+click keeps the terminal’s own selection behavior where supported. |
 | Ctrl+V | Paste an image with a confirmation prompt, or text into the editor. |

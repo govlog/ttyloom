@@ -144,6 +144,7 @@ func (u *UI) draw() {
 		dim := theme.Style{FG: u.th.Color(theme.Dim), BG: u.th.BG}.SGR()
 		fmt.Fprintf(&b, "\x1b[%d;%dH%s%s", view+1, x0+1, dim, strings.Repeat("─", u.t.Cols-x0)) // the run covers the row: an EL after it would erase the last cell
 	}
+	u.drawKeyboard(&b, x0, cols) // under the separator, right above the status bar
 	if hov != nil {
 		// Whole block of the hovered item (reactions included),
 		// in screen lines bounded to the view: the image on top must cover none
@@ -1163,8 +1164,11 @@ func (u *UI) drawInput(b *strings.Builder, row, x0, cols int) (curRow, curCol in
 	case u.view().Chat != nil:
 		prompt = "[" + render.CleanLine(u.title(u.view().Chat)) + "] "
 	}
+	acc := theme.Style{FG: u.th.Color(theme.Accent), Bold: true}
+	lead, marks := u.marks(acc) // [≡ Menu] [⌨] of a bot, before the prompt
+	lead = append(lead, render.Span{Text: prompt, Style: acc})
 	if u.inputRows() > 1 {
-		return u.drawInputMulti(b, row, x0, cols, prompt)
+		return u.drawInputMulti(b, row, x0, cols, lead, marks)
 	}
 	text := strings.ReplaceAll(u.ed.Shown(), "\n", "⏎")
 	cursor := u.ed.Cursor()
@@ -1178,26 +1182,25 @@ func (u *UI) drawInput(b *strings.Builder, row, x0, cols int) (curRow, curCol in
 		text = strings.Repeat("*", len([]rune(text)))
 	}
 	runes := []rune(text)
-	pw := render.Width(prompt)
+	pw := spansWidth(lead)
 	avail := max(cols-pw-1, 1)
 	shown, curW, first := hwindow(runes, cursor, avail)
-	acc := theme.Style{FG: u.th.Color(theme.Accent), Bold: true}
 	fmt.Fprintf(b, "\x1b[%d;%dH%s\x1b[K", row, x0+1, theme.Style{FG: u.th.FG, BG: u.th.BG}.SGR())
 	var bad []spell.Range
 	if u.spellActive() {
 		bad = u.spellBadRanges()
 	}
 	spans := u.inputSpans(runes[:first], []rune(shown), first, bad)
-	u.inMap = inputMap{top: row, pw: pw, avail: avail, lo: first}
-	u.writeLine(b, render.Line{Spans: append([]render.Span{{Text: prompt, Style: acc}}, spans...)}, cols, nil)
+	u.inMap = inputMap{top: row, pw: pw, avail: avail, lo: first, marks: marks}
+	u.writeLine(b, render.Line{Spans: append(lead, spans...)}, cols, nil)
 	return row, pw + curW
 }
 
 // drawInputMulti : expanded editor (/set multiline). One screen line per line
-// of the draft, the prompt on the first one, the following lines aligned
-// under the text; a vertical window keeps the cursor visible when the draft
-// is taller than the zone.
-func (u *UI) drawInputMulti(b *strings.Builder, row, x0, cols int, prompt string) (curRow, curCol int) {
+// of the draft, the prompt (lead, the marks of marks first) on the first
+// one, the following lines aligned under the text; a vertical window keeps
+// the cursor visible when the draft is taller than the zone.
+func (u *UI) drawInputMulti(b *strings.Builder, row, x0, cols int, lead []render.Span, marks []render.Action) (curRow, curCol int) {
 	ir := u.inputRows()
 	top := row - ir + 1
 	draft := u.ed.Shown()
@@ -1219,9 +1222,8 @@ func (u *UI) drawInputMulti(b *strings.Builder, row, x0, cols int, prompt string
 	if s := len(lines) - ir; start > s && s >= 0 {
 		start = s
 	}
-	pw := render.Width(prompt)
+	pw := spansWidth(lead)
 	avail := max(cols-pw-1, 1)
-	acc := theme.Style{FG: u.th.Color(theme.Accent), Bold: true}
 	bg := theme.Style{FG: u.th.FG, BG: u.th.BG}.SGR()
 	var bad []spell.Range
 	if u.spellActive() {
@@ -1249,13 +1251,13 @@ func (u *UI) drawInputMulti(b *strings.Builder, row, x0, cols int, prompt string
 			shown = render.Truncate(lines[li], avail, "")
 		}
 		spans := u.inputSpans(all[:offs[li]+lo], []rune(shown), offs[li]+lo, bad)
-		lead := render.Span{Text: strings.Repeat(" ", pw)}
+		pad := []render.Span{{Text: strings.Repeat(" ", pw)}}
 		if r == 0 {
-			lead = render.Span{Text: prompt, Style: acc}
+			pad = lead
 		}
-		u.writeLine(b, render.Line{Spans: append([]render.Span{lead}, spans...)}, cols, nil)
+		u.writeLine(b, render.Line{Spans: slices.Concat(pad, spans)}, cols, nil)
 	}
-	u.inMap = inputMap{top: top, pw: pw, avail: avail, multi: true, start: start, cli: ci, cliLo: cliLo}
+	u.inMap = inputMap{top: top, pw: pw, avail: avail, multi: true, start: start, cli: ci, cliLo: cliLo, marks: marks}
 	return top + ci - start, pw + curW
 }
 
