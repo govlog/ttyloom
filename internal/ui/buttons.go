@@ -239,19 +239,25 @@ func (u *UI) actAnchor(it *Item, keys ...rune) (x, y int) {
 
 // btnHot : the pointer at column x of row y of rows on a grid of bot
 // buttons — on a line of it, at any column, and on the cell of a button or
-// of the "… N more" line; the zero Hot off the grid.
+// of the "… N more" line — or on the ▶ or the wave of a media label, in that
+// zone alone; the zero Hot off them.
 func btnHot(rows []rowHit, x, y int) render.Hot {
 	var hot render.Hot
 	if y < 0 || y >= len(rows) {
 		return hot
 	}
 	for _, a := range rows[y].acts {
-		if a.Key != render.KeyButton && a.Key != render.KeyMoreButtons {
-			continue
-		}
-		hot.Grid = true
-		if x >= a.Col0 && x < a.Col1 {
-			hot.Btn, hot.More = a.Btn, a.Key == render.KeyMoreButtons
+		in := x >= a.Col0 && x < a.Col1
+		switch a.Key {
+		case render.KeyPlay:
+			hot.Play = hot.Play || in
+		case render.KeySeek:
+			hot.Seek = hot.Seek || in
+		case render.KeyButton, render.KeyMoreButtons:
+			hot.Grid = true
+			if in {
+				hot.Btn, hot.More = a.Btn, a.Key == render.KeyMoreButtons
+			}
 		}
 	}
 	return hot

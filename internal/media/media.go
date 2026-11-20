@@ -283,6 +283,13 @@ var HaveMPV = func() bool {
 	return err == nil
 }()
 
+// HaveFFplay : ffplay plays a sound when mpv is not there or does not start
+// (StartAudio).
+var HaveFFplay = func() bool {
+	_, err := exec.LookPath("ffplay")
+	return err == nil
+}()
+
 // Screen : what the terminal can show, as the probe of term found it.
 type Screen struct {
 	Kitty     bool // kitty graphics protocol

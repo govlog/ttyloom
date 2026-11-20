@@ -40,9 +40,9 @@ type Opts struct {
 	// with the "(deleted)" marker after it, instead of the marker alone.
 	Reveal bool
 	Hover  *model.Msg // message under the mouse: background, no marker
-	// HoverBtn : the mouse on the grid of bot buttons of Hover. Anywhere on
-	// it, Hover gets no background; the cell under it alone lights, in
-	// ButtonHover.
+	// HoverBtn : the mouse on the grid of bot buttons of Hover, or on the ▶
+	// or the wave of its media. Anywhere on them, Hover gets no background;
+	// the cell or the ▶ under it alone lights, in ButtonHover.
 	HoverBtn Hot
 	// Part : m is one more media of a message (Msg.More), drawn under it — its
 	// label and its image alone, at the indent of the text.
@@ -125,12 +125,13 @@ func Message(m *model.Msg, o Opts) []Line {
 		return Plain("*** "+Clean(m.Service), th.Style(theme.System), o.Width)
 	}
 	sel := o.Selected == m
-	var hot Hot // the mouse on the grid of bot buttons of m
+	var hot Hot // the mouse on the bot buttons of m, or on the ▶ or the wave of its media
 	if o.Hover == m {
 		hot = o.HoverBtn
 	}
 	// Hover: same background as the selection, without the marker. The selection
-	// wins; on the bot buttons, the one under the mouse lights alone.
+	// wins; on the bot buttons or the player, the button or the ▶ under the
+	// mouse lights alone.
 	hov := !sel && o.Hover == m && hot == (Hot{})
 	if sel {
 		o.Width-- // column of the marker
@@ -153,7 +154,9 @@ func Message(m *model.Msg, o Opts) []Line {
 		bw, indent, prefix = o.Width-Width(tick), 0, nil
 	}
 
-	lines, mk, quote := msgBody(body, o, bw)
+	// The ▶ and the wave take clicks when "l" plays m: on a part too (m has
+	// the id, body has not), never on an echo transcript (a copy).
+	lines, mk, quote := msgBody(body, o, bw, hot, Actionable(m) && Playable(m) && !o.echo)
 	// --- image block ---
 	if md := m.Media; md != nil && md.Kind == model.MediaWebPage {
 		o.MaxImgRows = min(o.MaxImgRows, MaxLinkRows) // link thumbnail: never a big picture, inline or on hover
@@ -197,9 +200,10 @@ func Message(m *model.Msg, o Opts) []Line {
 		paintMark(lines, th, sel)
 	}
 	// --- actions ---
-	// msgBody placed the reactions and the poll, and ButtonRows the buttons,
-	// from the start of the body: the prefix or the indent, and the marker,
-	// push them by TextCol. They are the only actions so far.
+	// msgBody placed the reactions, the poll and the ▶ and the wave of the
+	// media, and ButtonRows the buttons, from the start of the body: the
+	// prefix or the indent, and the marker, push them by TextCol. They are
+	// the only actions so far.
 	for i := range lines {
 		for k := range lines[i].Actions {
 			lines[i].Actions[k].Col0 += lines[i].TextCol
@@ -218,7 +222,8 @@ func Message(m *model.Msg, o Opts) []Line {
 	}
 	// A click on the label of a media with a file opens the menu of its file
 	// (view, copy, open); on the label of a map, the preview. A link preview
-	// keeps its URL (the page).
+	// keeps its URL (the page). The ▶ and the wave come before it in Actions:
+	// hitAt takes the first zone that holds the click.
 	if md := m.Media; mk.label >= 0 && md.Kind != model.MediaWebPage && Actionable(m) {
 		key := rune(0)
 		switch {
@@ -323,7 +328,7 @@ func msgPrefix(m *model.Msg, o Opts, fromID int64, own bool) (prefix []Span, ind
 type msgMarks struct {
 	reply      int    // last line of the "│ …" quote: it links back to the message
 	label      int    // last line of the media label: the hover image hangs there
-	labelText  string // the label as drawn, the click zone of "v"
+	labelText  string // the label as drawn, ▶ and wave included: the click zone of KeyFile or KeyView
 	reactFirst int    // first line of the reactions
 	reactLast  int    // line after the last one of the reactions
 }
@@ -332,8 +337,9 @@ type msgMarks struct {
 // media label, poll, error, reactions) wrapped to bw columns, with the marks
 // the actions need and the raw quote, which is the label of its link back.
 // The reaction and poll lines carry their actions, columns from the start of
-// the body.
-func msgBody(m *model.Msg, o Opts, bw int) (lines []Line, mk msgMarks, quote string) {
+// the body, and so does the media label for its ▶ and its wave when play is
+// true. hot: the pointer on that ▶ or that wave.
+func msgBody(m *model.Msg, o Opts, bw int, hot Hot, play bool) (lines []Line, mk msgMarks, quote string) {
 	th := o.Theme
 	dim := th.Style(theme.Dim)
 	shown := !m.Deleted || o.Reveal // content of a deleted message: on reveal only
@@ -373,28 +379,38 @@ func msgBody(m *model.Msg, o Opts, bw int) (lines []Line, mk msgMarks, quote str
 	case m.Deleted: // revealed, no text: the marker stands alone above the media
 		sections = append(sections, []Span{{i18n.T("msg_deleted"), dim}})
 	}
+	labelText := ""
+	var zones []Action // the ▶ and the wave of the media label, from its start
 	if md := m.Media; md != nil && shown {
-		label := Clean(md.Label)
+		st := linkStyle(md, dim)
+		label, zs := mediaLabel(md, th, st, bw, hot)
+		labelText = LineText(Line{Spans: label})
+		if play {
+			zones = zs
+		}
+		tail := "" // the download, the decoding or the error, after the label
 		switch md.State {
 		case model.MediaLoading:
 			if pct, ok := LoadPercent(md); ok {
-				label += i18n.T("media_loading_pct", pct)
+				tail = i18n.T("media_loading_pct", pct)
 			} else {
-				label += i18n.T("media_loading")
+				tail = i18n.T("media_loading")
 			}
 		case model.MediaReady:
 			if md.Kind == model.MediaVideo && md.Want > len(md.Frames) {
-				label += i18n.T("media_decoding_pct", 100*len(md.Frames)/md.Want)
+				tail = i18n.T("media_decoding_pct", 100*len(md.Frames)/md.Want)
 			}
 		case model.MediaFailed:
-			label += i18n.T("media_error", Clean(md.Err))
+			tail = i18n.T("media_error", Clean(md.Err))
 		}
 		labelSec = len(sections)
-		st := linkStyle(md, dim)
 		if md.Kind == model.MediaWebPage && o.LinkPreviews && bw >= 10 { // too narrow: label only
-			sections = append(sections, linkSections(label, Clean(md.Name), bw, dim, st)...)
+			sections = append(sections, linkSections(labelText+tail, Clean(md.Name), bw, dim, st)...)
 		} else {
-			sections = append(sections, []Span{{label, st}})
+			if tail != "" {
+				label = append(label, Span{tail, st})
+			}
+			sections = append(sections, label)
 		}
 		if md.Kind == model.MediaMap {
 			credit := theme.Style{FG: th.FG, Underline: true, URL: media.MapCopyrightURL}
@@ -451,13 +467,20 @@ func msgBody(m *model.Msg, o Opts, bw int) (lines []Line, mk msgMarks, quote str
 			mk.reactFirst = len(lines)
 			placeActs(ls, sec, ra, at)
 		}
+		if i == labelSec && len(zones) > 0 {
+			// The zones hold when the first line starts with the label up to
+			// the end of the last one: Wrap may have cut it before.
+			if lead := Truncate(labelText, zones[len(zones)-1].Col1, ""); strings.HasPrefix(LineText(ls[0]), lead) {
+				ls[0].Actions = append(ls[0].Actions, zones...)
+			}
+		}
 		lines = append(lines, ls...)
 		if i == reactSec {
 			mk.reactLast = len(lines)
 		}
 		if i == labelSec {
 			mk.label = len(lines) - 1
-			mk.labelText = Clean(m.Media.Label)
+			mk.labelText = labelText
 		}
 		if i == replySec {
 			mk.reply = len(lines) - 1
@@ -576,10 +599,12 @@ func LoadPercent(md *model.Media) (int, bool) {
 	return int(min(md.DLDone, md.DLTotal) * 100 / md.DLTotal), true
 }
 
-// Playable : downloaded video, playable inline (key l).
+// Playable : "l" and the ▶ of the label have something to play — a
+// downloaded video, or a voice or an audio file with a file to get (the play
+// downloads it first).
 func Playable(m *model.Msg) bool {
 	md := m.Media
-	return md != nil && md.Kind == model.MediaVideo && md.Path != ""
+	return md != nil && (md.Kind == model.MediaVideo && md.Path != "" || Sound(md) && Openable(md))
 }
 
 // Playing : inline play started — frames decoded or decoding running.
@@ -587,10 +612,14 @@ func Playing(md *model.Media) bool {
 	return md != nil && md.Kind == model.MediaVideo && (len(md.Frames) > 1 || md.Want > 1)
 }
 
-// Stoppable : the play can be stopped ("s") — running, or paused somewhere
-// other than the first frame. After "s" the video is at rest: "l" plays it
-// again from the start and "s" has nothing left to do.
+// Stoppable : the play can be stopped ("s"). A sound: it holds the player,
+// playing or paused. A video: running, or paused somewhere other than the
+// first frame. After "s" the video is at rest: "l" plays it again from the
+// start and "s" has nothing left to do.
 func Stoppable(md *model.Media) bool {
+	if Sound(md) {
+		return md.AudioOn
+	}
 	return Playing(md) && !(md.Paused && md.Frame == 0)
 }
 

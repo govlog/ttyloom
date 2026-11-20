@@ -36,6 +36,7 @@ import (
 //
 // Msg.HoleBelow came with no new version either: gob reads an older file
 // with it false (no hole known, as before), and an older binary skips it.
+// So did Media.Wave: an older file reads with it nil (not known yet).
 const cacheVersion = 3
 
 // defaultMaxHistory : messages kept per chat when New gets max <= 0 (older
@@ -233,9 +234,12 @@ func (c *Cache) SaveHistory(chatID int64, msgs []model.Msg) error {
 }
 
 // stripped : a copy of md (and of its Full variant) without the runtime state
-// of the UI — download state, frames, kitty ids. Handle and path stay.
+// of the UI — download state, frames, kitty ids, play of a sound. Handle,
+// path and waveform stay.
 func stripped(md *model.Media) *model.Media {
 	mc := *md
+	mc.AudioOn = false
+	mc.AudioPos = 0
 	mc.State = model.MediaNone
 	mc.Err = ""
 	mc.Frames = nil

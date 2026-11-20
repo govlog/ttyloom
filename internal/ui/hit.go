@@ -98,9 +98,17 @@ func (u *UI) mouse(m term.MouseEvent) {
 	if u.spellFix != nil && u.spellFixMouse(m) {
 		return
 	}
-	// The tabs and [Act: …] hold the columns of the message area only: on the
-	// status line the sidebar keeps its own clicks.
+	// The tabs, [Act: …] and the sound hold the columns of the message area
+	// only: on the status line the sidebar keeps its own clicks.
 	if m.Press && m.Button == 0 && m.Y == u.tabRow() && m.X >= x0 {
+		switch u.statusKeyAt(m.X) {
+		case render.KeyPlay:
+			u.pauseAudio()
+			return
+		case 's':
+			u.stopAudio()
+			return
+		}
 		if w := u.actAt(m.X); w != nil {
 			u.actGo(w)
 			return
@@ -181,6 +189,8 @@ func (u *UI) mouse(m term.MouseEvent) {
 		switch {
 		case h.act != nil && h.act.Key == render.KeyFile && h.item != nil:
 			u.openFileMenu(h.item, m.X, m.Y)
+		case h.act != nil && h.act.Key == render.KeySeek: // the wave of a sound: the cell clicked, as a fraction of its cells
+			u.seekAudio(u.view(), h.item, float64(m.X-x0-h.act.Col0)/float64(h.act.Col1-h.act.Col0))
 		case h.act != nil:
 			u.actClick(u.view(), h.item, *h.act)
 		case h.url != "" && h.masked: // the text hides where the link goes: show it first

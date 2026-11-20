@@ -1,6 +1,7 @@
 package dsc
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"testing"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/govlog/ttyloom/internal/i18n"
 	"github.com/govlog/ttyloom/internal/model"
+	rend "github.com/govlog/ttyloom/internal/render"
 )
 
 // msgID builds a snowflake whose timestamp part is ms after the Discord epoch:
@@ -498,7 +500,7 @@ func TestMsgOfService(t *testing.T) {
 // no decoder is steered by its suffix. Its file still takes the name its
 // sender gave it (ui keptName), and the UI never opens a launcher.
 func TestAttachMediaUnknownTypeBin(t *testing.T) {
-	m := attachMedia(discord.Attachment{Filename: "run.sh", ContentType: "application/x-sh", URL: "https://cdn/x"})
+	m := attachMedia(discord.Attachment{Filename: "run.sh", ContentType: "application/x-sh", URL: "https://cdn/x"}, false)
 	if m.Ext != ".bin" {
 		t.Fatalf("unknown type: ext %q, want .bin", m.Ext)
 	}
@@ -507,9 +509,38 @@ func TestAttachMediaUnknownTypeBin(t *testing.T) {
 // A GIF uploaded as a file plays in the chat, like the clip of a provider.
 func TestAttachMediaGIFPlays(t *testing.T) {
 	m := attachMedia(discord.Attachment{Filename: "cat.gif", ContentType: "image/gif", Size: 2048, Width: 200, Height: 100,
-		URL: "https://cdn.discordapp.com/attachments/1/2/cat.gif"})
+		URL: "https://cdn.discordapp.com/attachments/1/2/cat.gif"}, false)
 	if m.Kind != model.MediaGIF || m.Ext != ".gif" || !m.Previewable() {
 		t.Fatalf("GIF upload: %+v, want an animated GIF", m)
+	}
+}
+
+// An audio file sent with no voice flag is an audio: its name and its size.
+func TestAttachMediaAudio(t *testing.T) {
+	m := attachMedia(discord.Attachment{Filename: "song.mp3", ContentType: "audio/mpeg", Size: 3145728,
+		URL: "https://cdn.discordapp.com/attachments/1/2/song.mp3"}, false)
+	if want := fmt.Sprintf("[audio song.mp3 · %s]", rend.HumanSize(3145728)); m.Kind != model.MediaAudio || m.Label != want {
+		t.Fatalf("audio file: %+v, want an audio labelled %q", m, want)
+	}
+}
+
+// A voice message (the flag of the message, kept by a forward) is a voice,
+// whatever the media type of its file says.
+func TestMsgOfVoiceMessage(t *testing.T) {
+	as := []discord.Attachment{{Filename: "voice-message.ogg", ContentType: "audio/ogg", Size: 9000,
+		URL: "https://cdn.discordapp.com/attachments/1/2/voice-message.ogg"}}
+	bob := discord.User{ID: 42, Username: "bob"}
+	sent := testClient(nil).msgOf(&discord.Message{ID: msgID(10), ChannelID: 55, Author: bob,
+		Flags: discord.IsVoiceMessage, Attachments: as})
+	fwd := testClient(nil).msgOf(&discord.Message{ID: msgID(11), ChannelID: 55, Author: bob,
+		Reference: &discord.MessageReference{Type: discord.MessageReferenceTypeForward, ChannelID: 77, MessageID: msgID(9)},
+		MessageSnapshots: []discord.MessageSnapshot{{Message: discord.MessageSnapshotMessage{
+			Flags: discord.IsVoiceMessage, Attachments: as}}}})
+	for what, got := range map[string]model.Msg{"sent": sent, "forwarded": fwd} {
+		md := got.Media
+		if md == nil || md.Kind != model.MediaVoice || md.Label != "[voice]" || md.Name != "voice-message.ogg" || md.Loc == nil {
+			t.Errorf("%s voice message: %+v, want a voice", what, md)
+		}
 	}
 }
 

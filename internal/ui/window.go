@@ -260,6 +260,17 @@ func refreshMedia(old, fresh *model.Media) {
 	if old.State == model.MediaFailed && !old.Refused && fresh.Loc != nil {
 		old.State, old.Err = model.MediaNone, ""
 	}
+	// A sound keeps the wave and the length it has (a decode gave them, the
+	// network none); one with none takes the ones fresh brings. Not the
+	// length while it holds the player: a length gives its label another
+	// width. It takes one at rest: the one of its decode (UI.audioRest), or
+	// the one fresh brings the next time.
+	if old.Wave == nil {
+		old.Wave = fresh.Wave
+	}
+	if old.Duration == 0 && !old.AudioOn {
+		old.Duration = fresh.Duration
+	}
 }
 
 // Upsert adds the message or replaces the one with the same ID/TmpID. true when added.

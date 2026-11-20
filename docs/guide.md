@@ -53,9 +53,13 @@ OAuth login are not supported.
 ## Requirements
 
 - For source builds only: [Go 1.27.4 or newer](https://go.dev/dl/).
-- Optional: `ffmpeg` and `ffprobe` for videos, animated WebP and the
+- Optional: `ffmpeg` and `ffprobe` for videos, animated WebP, the waveform of
+  a voice message or an audio file when the network sends none, and the
   metadata of a video sent with `/send`. Actual GIF files are decoded in Go.
-- Optional: `mpv` to play videos with sound over the whole terminal.
+  `ffplay`, part of FFmpeg, plays voice messages and audio files when mpv is
+  missing.
+- Optional: `mpv` to play videos with sound over the whole terminal, and to
+  play voice messages and audio files.
 - For source builds with spell checking: Hunspell development files and
   dictionaries. The portable release binaries use `nospell`.
 - For Telegram only: an application API ID and hash from
@@ -758,8 +762,11 @@ because `/quit` shares that prefix. Exact aliases take precedence when executing
 | `/open`, `/open N` | Download if needed and open the newest, or Nth-newest, media with `xdg-open`; a link preview asks before it opens its page. |
 | `/set images halfblock` | Select half blocks; `auto`, `kitty`, `sixel`, `terminology` and `off` are also available. |
 | `/view [N]`, `v` on a selected message | Open media in the full-screen viewer. |
-| `l` on a downloaded video | With mpv: play over the whole terminal with sound, mpv keys apply, `q` comes back. Otherwise: play in the conversation without sound; press again to pause. |
-| `s` | Stop playback and return to the first frame. |
+| `l` on a downloaded video, or a click on the ▶ of its label | With mpv: play over the whole terminal with sound, mpv keys apply, `q` comes back. Otherwise: play in the conversation without sound; press again to pause. |
+| Click the ▶ of a voice message or an audio file, or `l` on it | Play it; press again to pause, and again to play on. See [voice messages and audio files](#voice-messages-and-audio-files). |
+| Click the wave of a voice message or an audio file | Play it from that point, or seek there in the sound that plays. |
+| `s` | Stop playback: a video returns to its first frame, a sound to rest. |
+| Click ⏸ or ▶, or ■, in the status bar | Pause or play on the sound that plays, or stop it, from any window. |
 | `/set video hidden` | Keep only video labels in the conversation; `show` previews one frame and `autoplay` loops visible downloaded videos. |
 | `/send path [caption]` | Send a local file of 2 GB at most. On Telegram, PNG/JPEG goes as a photo, a video or a sound file as a playable media with its ffprobe metadata, other formats as documents; on Discord, as an attachment; in a private IRC chat, by DCC SEND. The path is the first word and the rest of the line is the caption. A path with a space goes in double quotes: `/send "~/my report.pdf" for you`. A double quote inside a name needs nothing special when the path has no quotes around it; a name with both a space and a double quote cannot be sent. Tab completes the path: `~` and relative paths work, a path with a space gets its double quotes, a directory gets its `/` and the next Tab goes on inside it. |
 | Ctrl+V | Paste an image through `wl-paste` or `xclip`, then `e` sends it, `l` adds a caption first, `a` or Escape cancels. The prompt opens when the read ends, so an `e` or `l` typed less than 300 ms after it shows is ignored. Plain text goes into the editor. |
@@ -767,8 +774,42 @@ because `/quit` shares that prefix. Exact aliases take precedence when executing
 | Tab in Ctrl+G, `/sticker [query]` | The Stickers tab of the GIF box, on the same grid. Telegram: your recent and favorite stickers, then your installed packs, each one loaded when the list reaches it (one request at a time, to stay clear of FLOOD_WAIT); typing a word or an emoji asks Telegram for the stickers of that emoji (`joy` finds 😂). Discord: your favorite and most used stickers of the server, then all its stickers; typing filters them by name and tags. Outside a server, or for the stickers of another server, Discord asks for Nitro, which ttyloom does not handle. A Lottie sticker with no still picture is not offered. Enter or a click sends; Tab goes back to the GIFs. IRC has no stickers. |
 | Ctrl+M, `/media [media\|gifs\|files]` | Browse the media of the conversation of the window, sent by anyone, newest first: photos and videos, GIFs, or files (Telegram, Discord; not for a bot account). Same grid as the GIF picker: up to six by four, with the same scrollbar; older ones load as you scroll. Tab and Shift+Tab, or a click on a tab, change tab; Enter or a click shows the media in the viewer, where ←/→ go through the list (a file opens with its program); `j` goes to its message, `o` opens it, Escape or Ctrl+M closes. Only the GIF under the mouse plays. A cell shows the small picture the network gives (kept in the cache directory), a small GIF itself, or the name, size, sender and date of a file; a GIF or a media with no small picture downloads to `download_dir`, like the ones of the conversation, when it is under `auto_media_max_kb`. Ctrl+M needs the kitty keyboard protocol (Ghostty, kitty, WezTerm, foot); elsewhere it is Enter, so use `/media`. |
 | Ctrl+D, `/files` | Browse the files sent and received in every conversation the disk cache and the open windows hold, by person: documents, photos, videos and audio, not stickers, GIFs nor link previews. The people go on the left, grouped by network, in one list in the aggregate view (F6), cut to the network of `/net`; me comes first for what I sent. The files of the person picked go on the right, newest first, with their date, size, name and conversation. Typing filters the files by name, case and accents aside: `rapport` finds a part of the name, `*.pdf` or `*toto*.gif` a pattern on the whole name (`*` any run of characters, `?` one); Backspace takes a letter back, Escape clears the filter. ↑/↓, PgUp/PgDn, Home/End and the wheel move; ←/→ or Tab go from the people to the files and back, as Enter on a person does. Enter or a click on a file opens its menu (below), with "go to the message" first; Escape or Ctrl+D closes. The box shows what was there at its opening. Opening it also moves the documents still under the names of before to the folder of their conversation. |
-| Click the label of a media, right-click a picture | Open the menu of its file: view (a media with a preview), copy the image (a picture: through `wl-copy` or `xclip`), copy its absolute path (OSC 52, like a selection), send it to a conversation, open it with `xdg-open`. "Send to a conversation" opens the new chat box over every network: on the network of the file the network forwards the message, so the receiver sees where it comes from; anywhere else (another network, an IRC nick by DCC, one attachment of several) the file goes up as a file of mine. A file not downloaded yet downloads first, and a failure says so in the window. A left click on the picture still opens the viewer; the label of a map opens the viewer too. |
+| Click the label of a media (not its ▶ nor its wave), right-click a picture | Open the menu of its file: view (a media with a preview), copy the image (a picture: through `wl-copy` or `xclip`), copy its absolute path (OSC 52, like a selection), send it to a conversation, open it with `xdg-open`. "Send to a conversation" opens the new chat box over every network: on the network of the file the network forwards the message, so the receiver sees where it comes from; anywhere else (another network, an IRC nick by DCC, one attachment of several) the file goes up as a file of mine. A file not downloaded yet downloads first, and a failure says so in the window. A left click on the picture still opens the viewer; the label of a map opens the viewer too. |
 | `/set auto_media_max_kb 20480` | Raise the automatic download threshold to 20 MiB. |
+
+#### Voice messages and audio files
+
+On Telegram and Discord, a voice message or an audio file shows a player in
+its label: `[▶ ▁▂▅█▇▃▁▂ 0:06]`, with the name of an audio file before its
+wave. Click ▶, or press `l` on the selected message, to play it; do it again
+to pause, and again to play on. Click the wave to play from that point, or to
+seek there in the sound that plays. `s` stops. While the sound plays, the
+label shows ⏸, the part played lights up and the time counts; the label keeps
+its width, so the line does not move. A file not downloaded yet downloads
+first, then plays.
+
+While a sound plays or waits in pause, the status bar shows it in every
+window: `[⏸ ■ Alice 0:02/0:06]`, with its author, the time played and its
+length, and ▶ in pause. A click on ⏸ or ▶ pauses or plays on; a click on ■
+stops.
+
+One sound plays at a time: a new one stops the one before, and so does a
+video that mpv plays. A sound plays on when you switch windows, and stops
+when its message is deleted or ttyloom exits.
+
+The sound plays through mpv, with no video and no window; without mpv,
+through ffplay; without either, ▶ opens the file in the desktop player, as
+`o` does. When mpv fails to start, a line says why and ffplay plays the
+sound. Neither of them reads the keyboard or writes to the terminal. mpv
+uses your `mpv.conf` (audio device, volume), but not your mpv scripts.
+
+The wave is the one Telegram sends with a voice message. Otherwise ffmpeg
+computes it from the downloaded file, in the sandbox described below;
+without ffmpeg the wave stays flat. Discord gives no length for a voice
+message or an audio file: with ffmpeg, such a file under
+`auto_media_max_kb` downloads by itself, so that its wave and its length
+show before the first play; `auto_media_max_kb = 0` turns that off. A sound
+with no known length shows `-:--`, and ffplay cannot seek in it.
 
 <a id="viewer"></a>
 
@@ -866,8 +907,9 @@ at 1,000 frames and 200 MiB of decoded PNG per operation. Off-screen decoded
 images are released when the 256 MiB target budget is exceeded, then decoded
 again from their files when visible. This is not a cap on total process memory.
 
-Videos, animated PNG and animated WebP go to `ffmpeg` and `ffprobe`, C
-programs that read a file a peer chose. They run in a sandbox: ttyloom starts
+Videos, animated PNG, animated WebP and the sound files whose wave ttyloom
+computes go to `ffmpeg` and `ffprobe`, C programs that read a file a peer
+chose. They run in a sandbox: ttyloom starts
 itself again as a small launcher that limits the program (no file written, no
 core dump, 64 open files, 10 minutes of CPU, 256 MiB of memory plus 128 MiB per
 CPU), sets `no_new_privs` and, where the kernel has Landlock, lets it read only
@@ -875,10 +917,12 @@ its own libraries and the one file it decodes. It writes nowhere, and it can
 open no TCP connection (Landlock ABI 4 and later) and send no UDP (ABI 10). A
 kernel without Landlock keeps the limits and `no_new_privs`; when even those
 stop ffmpeg from starting, it runs as before. The mode is chosen once, at the
-first video, and one line in `/debug` says which protections are active.
+first video or wave, and one line in `/debug` says which protections are active.
 `TTYLOOM_FFMPEG_SANDBOX=off` in the environment of ttyloom turns the sandbox
-off. mpv (it plays a video when you ask, with the screen, the GPU and the
-sound) and the Go decoders of still images and GIFs are not in it.
+off. mpv and ffplay are not in it: they run only when you ask. mpv plays a
+video with the screen, the GPU and the sound; mpv, or ffplay without it,
+plays a voice message or an audio file through the sound output. The Go
+decoders of still images and GIFs are not in it either.
 
 Kitty images are transmitted when first visible. At most `kitty_images` stay
 in the terminal; least recently displayed images are freed first. Alternating
@@ -1214,7 +1258,7 @@ sidebar wheel switching; normal message scrolling remains available.
 | `i` | Show message details: dates, ID, views, reaction participants and, where supported, read receipts. |
 | `o` | Open the message’s media externally; a link preview asks before it opens its page. |
 | `v` | Open the built-in full-screen viewer. |
-| `l`, `s` | Play/pause a video, or stop and reset it. |
+| `l`, `s` | Play/pause a video, a voice message or an audio file, or stop it (a video goes back to its first frame). |
 | `c` | Copy message text through OSC 52. |
 | `g` | Jump to a quoted message, or from a search result to its conversation. Clicking the quote does the same; missing surrounding history is loaded. |
 | `b` | List the buttons of a bot under the message; Enter or a click presses one, as a click on the button does. |

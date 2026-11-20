@@ -1,6 +1,7 @@
 package tgc
 
 import (
+	"bytes"
 	"context"
 	"math"
 	"slices"
@@ -64,6 +65,35 @@ func TestMediaOfSticker(t *testing.T) {
 	doc := &tg.Document{MimeType: "image/webp", Attributes: []tg.DocumentAttributeClass{&tg.DocumentAttributeSticker{Alt: "😃"}}}
 	m := mediaOf(&tg.MessageMediaDocument{Document: doc})
 	if m.Kind != model.MediaSticker || m.Animated || m.Label != "[sticker 😃]" {
+		t.Fatalf("%+v", m)
+	}
+}
+
+// The waveform of a voice note comes packed: 5 bits a value, low bit first.
+// None gives nil (not known yet); more than the 100 points of the official
+// clients comes down to 100, the peak of each slice.
+func TestDecodeWave(t *testing.T) {
+	if got := decodeWave([]byte{65, 12, 82, 204, 65}); !slices.Equal(got, []byte{1, 2, 3, 4, 5, 6, 7, 8}) {
+		t.Fatalf("got %v", got)
+	}
+	if got := decodeWave([]byte{31, 124, 240, 193, 7}); !slices.Equal(got, []byte{31, 0, 31, 0, 31, 0, 31, 0}) {
+		t.Fatalf("got %v", got)
+	}
+	if got := decodeWave(nil); got != nil {
+		t.Fatalf("no waveform: got %v, want nil", got)
+	}
+	long := decodeWave(bytes.Repeat([]byte{31, 124, 240, 193, 7}, 25)) // 200 points: 31, 0, 31, 0…
+	if len(long) != 100 || slices.ContainsFunc(long, func(v byte) bool { return v != 31 }) {
+		t.Fatalf("200 points: got %v, want 100 points of 31", long)
+	}
+}
+
+// A voice note shows its length and keeps the waveform Telegram sends with it.
+func TestMediaOfVoiceKeepsWave(t *testing.T) {
+	doc := &tg.Document{ID: 1, AccessHash: 2, MimeType: "audio/ogg", Size: 6000,
+		Attributes: []tg.DocumentAttributeClass{&tg.DocumentAttributeAudio{Voice: true, Duration: 6, Waveform: []byte{65, 12, 82, 204, 65}}}}
+	m := mediaOf(&tg.MessageMediaDocument{Document: doc})
+	if m.Kind != model.MediaVoice || m.Label != "[voice 0:06]" || m.Duration != 6 || !slices.Equal(m.Wave, []byte{1, 2, 3, 4, 5, 6, 7, 8}) {
 		t.Fatalf("%+v", m)
 	}
 }

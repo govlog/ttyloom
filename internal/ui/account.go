@@ -64,6 +64,9 @@ func (u *UI) clearNetWork(net string) {
 
 // clearAccount also removes runtime data, including messages shared by views.
 func (u *UI) clearAccount(net string) {
+	if u.audio != nil && u.audio.net == net {
+		u.stopAudio() // its message goes with the account: its sound too
+	}
 	u.clearNetWork(net)
 	u.closeViewer()
 	u.cancelMode()

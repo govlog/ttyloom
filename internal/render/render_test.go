@@ -663,15 +663,15 @@ func TestVideoModes(t *testing.T) {
 	o := Opts{Width: 60, Theme: theme.Terminal(), Images: "kitty",
 		CellW: 8, CellH: 16, MaxImgCols: 20, MaxImgRows: 10}
 
+	// The label of a video is drawn with its ▶ after the "[": the rest of it
+	// tells it is there.
 	blocks := func(m *model.Msg, o Opts) (n int, label bool) {
 		for _, l := range Message(m, o) {
 			if l.Img != nil {
 				n++
 			}
-			for _, sp := range l.Spans {
-				if strings.Contains(sp.Text, m.Media.Label) {
-					label = true
-				}
+			if strings.Contains(LineText(l), strings.TrimPrefix(m.Media.Label, "[")) {
+				label = true
 			}
 		}
 		return n, label

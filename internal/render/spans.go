@@ -97,6 +97,8 @@ const (
 	KeyMoreButtons = 'b' // "… N more" line of the buttons: same as the palette key b
 	KeyVote        = 'P' // click on a poll option: Action.Opt
 	KeyVoteSend    = 'W' // "[ Vote ]" line of a multiple-choice poll
+	KeyPlay        = '>' // click on ▶/⏸ of a voice, an audio file or a video: play or pause
+	KeySeek        = '~' // click on the waveform: seek to (column-Col0)/(Col1-Col0) of the length
 )
 
 type Img struct {

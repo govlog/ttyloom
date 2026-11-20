@@ -142,7 +142,7 @@ type UI struct {
 	selA, selB selPos              // text selection drag: press cell and pointer cell; selB.item nil = not moved yet (click)
 	selX, selY int                 // last pointer cell of the drag, on screen: the tick scrolls while it sits on an edge row
 	hover      *Item               // message under the pointer (hover), window shown
-	hoverBtn   render.Hot          // the pointer on the bot buttons of hover: no background, the button under it lit alone
+	hoverBtn   render.Hot          // the pointer on the bot buttons of hover, or on the ▶ or the wave of its media: no background, the button or the ▶ under it lit alone
 	zone       zone                // area under the pointer: what the wheel acts on (follow-mouse)
 	barShown   bool                // the last frame drew a scrollbar, which the zone colours
 	who        *whoBox             // hover popup: who read (tick) or who reacted
@@ -236,7 +236,7 @@ type UI struct {
 	tabLast map[string]*Window
 	// tabHits : column range of each tab of the bar, made again at each repaint.
 	tabHits    []tabHit
-	actHits    []actHit                  // same for each window of [Act: …]
+	actHits    []actHit                  // same for each window of [Act: …], and for the two keys of the sound held (⏸ or ▶, ■)
 	side       sideMode                  // sidebar (F2)
 	sideW      int                       // width of its content (sidebar_width, drag of the bar)
 	sideScroll int                       // first entry shown in the sidebar
@@ -280,6 +280,21 @@ type UI struct {
 	// (EvBotMenu, botkb.go).
 	botMenus map[model.ChatKey]model.EvBotMenu
 
+	// audio : the sound held, playing or paused, nil with none: one at a time
+	// (audio.go). audioGen : the gen of the last one started. waveTried : the
+	// sounds whose wave was asked of ffmpeg, once each. waveSlots : the lanes
+	// of these decodes, two at a time (showWave).
+	audio     *audioPlay
+	audioGen  int
+	waveTried map[*model.Media]bool
+	waveSlots chan struct{}
+	// audioLive : the players, each from the launch of its start to its done
+	// report: the end of Run waits for them (audioQuit). audioRuns : the
+	// starts of a player and the decodes of a wave in flight, for a test to
+	// wait on, as hookWait.
+	audioLive sync.WaitGroup
+	audioRuns sync.WaitGroup
+
 	// dispatchNet : network of the envelope being dispatched. The events that
 	// name a chat by a bare id read it back. UI goroutine only.
 	dispatchNet string
@@ -300,6 +315,7 @@ func Run(ctx context.Context, cancel context.CancelFunc, t *term.Term, cfg *conf
 	defer u.flushCache(true)
 	defer u.saveLast() // the chat shown comes back at the next start
 	defer u.dropPics(true)
+	defer u.audioQuit() // runs first: the sound stops at once, and no player lives on after ttyloom
 	u.lastInput = time.Now()
 	if cfg.Intro {
 		u.introStart(time.Now())
@@ -1420,6 +1436,7 @@ func (u *UI) event(ev model.Event) {
 		for _, id := range e.IDs {
 			del[id] = true
 		}
+		u.audioDeleted(u.dispatchNet, e.ChatID, del) // by its ids: the sound of a window closed since stops too
 		gone := map[*model.Msg]bool{}
 		now := time.Now()
 		for _, w := range u.ws.List {
@@ -1516,6 +1533,12 @@ func (u *UI) event(ev model.Event) {
 		u.framesLoaded(e)
 	case evPlayed:
 		u.played(e)
+	case evAudioStart:
+		u.audioStarted(e)
+	case evAudio:
+		u.audioReport(e)
+	case evWave:
+		u.waveDone(e)
 	case model.EvUpload:
 		u.flash(e.Text)
 	case evClipImage:

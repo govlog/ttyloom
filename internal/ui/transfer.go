@@ -13,7 +13,9 @@ import (
 // percent, on every network; the lines that show md are drawn again only
 // when the percent changes. A file that never downloads on its own (a
 // document, a DCC offer) was asked for by a key, a menu or a command, and
-// its line may be off the screen: the status bar names it too.
+// its line may be off the screen: the status bar names it too. A sound that
+// downloads by itself for its wave (autoMedia) stays on its line, as a
+// picture does.
 func (u *UI) downloadProgress(e model.EvDownloadProgress) {
 	md := e.Media
 	// Late reports of a parallel download (out of order, or past the
@@ -28,7 +30,7 @@ func (u *UI) downloadProgress(e model.EvDownloadProgress) {
 		return
 	}
 	u.invalidateMedia(md)
-	if !md.Previewable() {
+	if !md.Previewable() && !(waveless(md) && u.autoSize(md)) {
 		u.flash(i18n.T("downloading_pct", render.CleanLine(cmp.Or(md.Name, md.Label)), pct))
 	}
 }

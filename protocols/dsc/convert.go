@@ -25,11 +25,12 @@ import (
 func (c *Client) msgOf(m *discord.Message) model.Msg {
 	// A forward is an empty message with the one it forwards in a snapshot:
 	// its text and files are what shows, with no author of their own — the
-	// channel they come from is all there is to name.
+	// channel they come from is all there is to name. Its flags say whether
+	// the files are a voice message.
 	body, fwd := m, ""
 	if r := m.Reference; r != nil && r.Type == discord.MessageReferenceTypeForward && len(m.MessageSnapshots) > 0 {
 		s := m.MessageSnapshots[0].Message
-		body = &discord.Message{Content: s.Content, Mentions: s.Mentions, Attachments: s.Attachments, Embeds: s.Embeds}
+		body = &discord.Message{Content: s.Content, Mentions: s.Mentions, Attachments: s.Attachments, Embeds: s.Embeds, Flags: s.Flags}
 		fwd = "#" + r.ChannelID.String()
 		if ch, err := c.state().Cabinet.Channel(r.ChannelID); err == nil {
 			fwd = chatOf(ch, c.guildName(ch.GuildID)).Title
@@ -163,18 +164,20 @@ func emojiOf(e discord.Emoji) string {
 
 // mediaOf : every attachment, in the order sent (several photos sent at once
 // from the phone are one message): the first as Media, the others as More.
-// With none, the first embed that has a link.
+// The voice flag is on the message, not on its file. With no attachment, the
+// first embed that has a link.
 //
 // ponytail: one link preview per message — several embeds (a tweet with
 // several pictures) show the first. Walk the embeds like the attachments if
 // that ever matters.
 func mediaOf(m *discord.Message) (*model.Media, []*model.Media) {
 	if len(m.Attachments) > 0 {
+		voice := m.Flags&discord.IsVoiceMessage != 0
 		var more []*model.Media
 		for _, a := range m.Attachments[1:] {
-			more = append(more, attachMedia(a))
+			more = append(more, attachMedia(a, voice))
 		}
-		return attachMedia(m.Attachments[0]), more
+		return attachMedia(m.Attachments[0], voice), more
 	}
 	for _, e := range m.Embeds {
 		if md := gifvMedia(e); md != nil {
@@ -240,7 +243,10 @@ func gifvMedia(e discord.Embed) *model.Media {
 		Loc: fileURL(src), URL: e.URL, Label: fmt.Sprintf("[gif %dx%d]", w, h)}
 }
 
-func attachMedia(a discord.Attachment) *model.Media {
+// attachMedia : one attachment. voice : the message is a voice message, which
+// wins over the media type of the file. Discord gives the length and the
+// waveform of neither a voice nor an audio: they stay unknown here.
+func attachMedia(a discord.Attachment, voice bool) *model.Media {
 	// A media type can come with its parameters ("text/plain; charset=utf-8");
 	// the type alone decides the kind and the extension.
 	mime, _, _ := strings.Cut(a.ContentType, ";")
@@ -249,6 +255,9 @@ func attachMedia(a discord.Attachment) *model.Media {
 		Size: int64(a.Size), Name: a.Filename, Mime: mime,
 		Ext: ext, Loc: fileURL(a.URL)}
 	switch {
+	case voice:
+		m.Kind = model.MediaVoice
+		m.Label = "[voice]"
 	case mime == "image/gif": // it plays, like the clip of a GIF provider
 		m.Kind = model.MediaGIF
 		m.Label = fmt.Sprintf("[gif %dx%d · %s]", m.W, m.H, rend.HumanSize(m.Size))
@@ -258,6 +267,9 @@ func attachMedia(a discord.Attachment) *model.Media {
 	case strings.HasPrefix(mime, "video/"):
 		m.Kind = model.MediaVideo
 		m.Label = fmt.Sprintf("[video %dx%d · %s]", m.W, m.H, rend.HumanSize(m.Size))
+	case strings.HasPrefix(mime, "audio/"):
+		m.Kind = model.MediaAudio
+		m.Label = fmt.Sprintf("[audio %s · %s]", a.Filename, rend.HumanSize(m.Size))
 	default:
 		m.Label = i18n.T("media_file", a.Filename, rend.HumanSize(m.Size))
 	}

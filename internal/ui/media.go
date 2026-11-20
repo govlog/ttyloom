@@ -95,10 +95,12 @@ func (u *UI) resetAvatars() {
 	}
 }
 
-// autoMedia starts the download when the media can be previewed and is under the limit.
+// autoMedia starts the download when the media can be previewed and is under
+// the limit. So does a sound with no wave and no length (waveless), whatever
+// the image mode: its wave is text.
 func (u *UI) autoMedia(m *model.Msg, visible bool) {
 	md := m.Media
-	if md == nil || md.State != model.MediaNone || !md.Previewable() || u.images == "off" {
+	if md == nil || md.State != model.MediaNone || !(waveless(md) || md.Previewable() && u.images != "off") {
 		return
 	}
 	if md.Kind == model.MediaMap && (!u.cfg.Maps || !visible) { // third-party network: the user turns it on
@@ -107,10 +109,16 @@ func (u *UI) autoMedia(m *model.Msg, visible bool) {
 	if md.Kind == model.MediaWebPage && !u.cfg.LinkPreviews { // cut previews: nothing to show
 		return
 	}
-	if u.cfg.AutoMediaMaxKB <= 0 || md.Size > int64(u.cfg.AutoMediaMaxKB)*1024 {
+	if !u.autoSize(md) {
 		return
 	}
 	u.download(m)
+}
+
+// autoSize : md is under the size limit of the downloads nobody asked for
+// (auto_media_max_kb; 0: none of them).
+func (u *UI) autoSize(md *model.Media) bool {
+	return u.cfg.AutoMediaMaxKB > 0 && md.Size <= int64(u.cfg.AutoMediaMaxKB)*1024
 }
 
 // autoMediaPage : items swept by autoMediaWin, as many as one history page
@@ -558,6 +566,7 @@ func (u *UI) showItem(it *Item) {
 		u.decodeFor(md)
 	}
 	u.autoplay(it)
+	u.showWave(it)
 }
 
 // videoFrames gives the frame cap of a video play (media bounds it in turn in
@@ -595,6 +604,7 @@ func (u *UI) playOut(md *model.Media, maxW, maxH, gen int) bool {
 	if render.Stoppable(md) || !media.HaveMPV || md.Kind != model.MediaVideo || md.Path == "" {
 		return false
 	}
+	u.stopAudio() // one player with sound: mpv has the one of the video
 	ct := os.Getenv("COLORTERM")
 	cmd := player(u.ctx, md.Path, media.Screen{Kitty: u.t.Kitty, Shm: u.t.KittyShm, Anim: u.t.KittyAnim, Sixel: u.t.Sixel,
 		Ghostty:   os.Getenv("TERM_PROGRAM") == "ghostty" || strings.Contains(os.Getenv("TERM"), "ghostty"),

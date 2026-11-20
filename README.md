@@ -21,6 +21,7 @@
 ## Built for conversations
 
 - **Play videos in the terminal, with sound.** With mpv, `l` hands the whole terminal to mpv through the best output the terminal has — kitty graphics, sixel or text — with mpv's own keys; `q` comes back, and messages keep arriving meanwhile. Without mpv, FFmpeg plays it silently inside the conversation: `l` plays or pauses, `s` stops. Choose previews, hidden videos or autoplay.
+- **Listen to voice messages from their label.** A voice message or an audio file shows its waveform in its label, `[▶ ▁▂▅█▇▃▁▂ 0:06]`: click ▶ (or press `l`) to play or pause, click the wave to seek, press `s` to stop. The part played lights up, and the status bar keeps pause and stop in reach from any window. The sound plays through mpv, else ffplay, else your desktop player.
 - **Open an image and explore it.** Click or press `v` for the built-in viewer. Zoom up to 8× with the wheel or `+`/`-`, **drag with the mouse to pan**, press `0` to fit again, and ←/→ to go to the previous or next media. [Viewer controls](docs/guide.md#viewer).
 - **Keep photos and GIFs in the flow.** Real pixels in Ghostty and kitty (kitty graphics), foot and xterm (sixel) and Terminology, Unicode half blocks elsewhere — [see the table](#pictures-in-your-terminal). `F5` shows images only on hover; `Ctrl+G` opens a searchable GIF picker whose previews play under the mouse, with a Stickers tab (Tab); `Ctrl+M` (or `/media`) browses every photo, video, GIF and file of a conversation, and `Ctrl+D` (or `/files`) every file sent and received, by person.
 - **Move between conversations your way.** Numbered windows, a draft in each, `/query`, `/join`, `/msg`, `/me`, and a cycle through unread windows. `F6` combines conversations in window 0.
@@ -120,8 +121,9 @@ go build -trimpath -o ttyloom ./cmd/ttyloom
 
 | Optional tool | Enables |
 | --- | --- |
-| `mpv` | Video playback with sound over the whole terminal (kitty graphics, sixel or text) |
-| `ffmpeg` and `ffprobe` | Video previews, silent inline playback, animated WebP, video metadata |
+| `mpv` | Video playback with sound over the whole terminal (kitty graphics, sixel or text); voice messages and audio files |
+| `ffmpeg` and `ffprobe` | Video previews, silent inline playback, animated WebP, video metadata, the waveform of a voice message or an audio file when the network sends none |
+| `ffplay` (part of FFmpeg) | Voice messages and audio files when mpv is missing |
 | `wl-clipboard` (`wl-paste`, `wl-copy`) or `xclip` | Clipboard text and image paste, image copy from the viewer (`c`) |
 | `notify-send` | Desktop notifications |
 | Ghostty, kitty, foot, xterm or Terminology | Native inline images ([which protocol where](#pictures-in-your-terminal)); other terminals use half blocks |

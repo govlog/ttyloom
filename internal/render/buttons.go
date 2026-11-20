@@ -16,14 +16,19 @@ const (
 	minCell       = 2*cellPad + 2 // narrowest cell: 2 columns of label
 )
 
-// Hot : the mouse on a grid of bot buttons. Grid: on one of its lines, at
-// any column — the message under it gets no hover background. Btn, or More
-// for the "… N more" line: the cell under it, drawn in ButtonHover; none on
-// a gap, before the grid or past it. The zero Hot: off the grid.
+// Hot : the mouse on a grid of bot buttons, or on the player of a media
+// label — the message under it gets no hover background. Grid: on one of the
+// lines of the grid, at any column. Btn, or More for the "… N more" line: the
+// cell under it, drawn in ButtonHover; none on a gap, before the grid or past
+// it. Play: on the ▶/⏸ of a voice, an audio file or a video, drawn in
+// ButtonHover. Seek: on the wave of a voice or an audio file. The zero Hot:
+// on none of them.
 type Hot struct {
 	Grid bool
 	Btn  *model.Button
 	More bool
+	Play bool
+	Seek bool
 }
 
 // ButtonRows draws rows of bot buttons, each cell its label cleaned and

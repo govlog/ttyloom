@@ -254,6 +254,24 @@ func TestSaveHistoryResetsMore(t *testing.T) {
 	}
 }
 
+// The waveform of a sound is kept; its play state is not: after a restart
+// nothing shows as playing.
+func TestStrippedForgetsPlay(t *testing.T) {
+	c := New(t.TempDir(), 10)
+	msg := model.Msg{ID: 1, ChatID: 100,
+		Media: &model.Media{Kind: model.MediaVoice, Wave: []byte{1, 2}, AudioOn: true, AudioPos: 3}}
+	if err := c.SaveHistory(100, []model.Msg{msg}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.LoadHistory(100)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("%v, %d messages", err, len(got))
+	}
+	if md := got[0].Media; !slices.Equal(md.Wave, []byte{1, 2}) || md.AudioOn || md.AudioPos != 0 {
+		t.Fatalf("read back %+v, want the wave and no play state", md)
+	}
+}
+
 // A file of an older format that still decodes: read as a cache when the
 // files are the only copy (KeepOld), read as no cache at all otherwise.
 func TestLoadHistoryOlderVersion(t *testing.T) {

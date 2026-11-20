@@ -78,9 +78,13 @@ func (u *UI) selKey(w *Window, r rune) bool {
 	case r == 'v' && act && m.Media != nil:
 		u.viewMsg(m)
 	case r == 'l' && act && render.Playable(m):
-		u.playPause(m.Media, 0, 0, 0) // box of the message
+		u.togglePlay(w, it)
 	case r == 's' && act && render.Stoppable(m.Media):
-		u.stopVideo(m.Media)
+		if render.Sound(m.Media) { // stoppable: it holds the player
+			u.stopAudio()
+		} else {
+			u.stopVideo(m.Media)
+		}
 	case r == 'e' && act && u.own(m):
 		u.startEdit(w.msgItem(it))
 	case r == 'd' && act && u.own(m) && u.capsOf(m).Delete:
@@ -151,6 +155,8 @@ func (u *UI) actClick(w *Window, it *Item, a render.Action) {
 		if it != nil && it.Msg != nil {
 			u.voteSend(it)
 		}
+	case a.Key == render.KeyPlay: // ▶ or ⏸ of a label: as the key l, and the selection stays
+		u.togglePlay(w, it)
 	case it != nil:
 		u.setSel(w, it) // the palette acts on the message clicked
 		u.selKey(w, a.Key)

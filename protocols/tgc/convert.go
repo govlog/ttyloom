@@ -205,6 +205,7 @@ func docMedia(d *tg.Document) *model.Media {
 			m.W, m.H = v.W, v.H
 		case *tg.DocumentAttributeAudio:
 			m.Duration = float64(v.Duration)
+			m.Wave = decodeWave(v.Waveform)
 			if v.Voice {
 				m.Kind = model.MediaVoice
 			} else {
@@ -251,6 +252,31 @@ func docMedia(d *tg.Document) *model.Media {
 		}
 	}
 	return m
+}
+
+// decodeWave unpacks the waveform Telegram sends with a voice note: values
+// of 5 bits (0–31), packed low bit first, len(b)*8/5 of them. The official
+// clients send 100; the client of the sender decides, so a longer one comes
+// down to 100, each point the peak of its slice. nil when b holds no point.
+func decodeWave(b []byte) []byte {
+	n := len(b) * 8 / 5
+	if n == 0 {
+		return nil
+	}
+	wave := make([]byte, min(n, 100))
+	var acc, have uint // bits read and not used yet, and how many
+	i := 0
+	for _, c := range b {
+		acc |= uint(c) << have
+		have += 8
+		for ; have >= 5; have -= 5 {
+			j := i * len(wave) / n
+			wave[j] = max(wave[j], byte(acc&31))
+			acc >>= 5
+			i++
+		}
+	}
+	return wave
 }
 
 // stillThumb gives the type and size of the first picture among the thumbs of

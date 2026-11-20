@@ -131,6 +131,7 @@ type Media struct {
 	URL       string  // link preview: the page ("o" opens it, not the file)
 	Animated  bool    // .tgs / webm sticker: text only
 	Lat, Long float64 // MediaMap : coordinates of the point
+	Wave      []byte  // voice/audio: waveform, values 0–31, at most 100 points; nil = not known yet
 
 	// Filled by the UI from the events.
 	Path   string
@@ -142,7 +143,11 @@ type Media struct {
 	Delay  time.Duration
 	Frame  int
 	Next   time.Time // next frame (animation)
-	Paused bool      // video: play stopped (keys l and s)
+	Paused bool      // video, or the sound of AudioOn: play stopped (keys l and s)
+	// AudioOn : this voice/audio holds the sound player, playing or paused
+	// (Paused). AudioPos : where the play is, in seconds.
+	AudioOn  bool
+	AudioPos float64
 	// Want : frames asked of the current decoding; > len(Frames) while a video
 	// decodes step by step (the "decoding 42 %" label).
 	Want     int

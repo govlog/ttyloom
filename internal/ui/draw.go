@@ -741,10 +741,12 @@ func (u *UI) sgr(st theme.Style) string {
 	return s
 }
 
-// actHit : the columns of one window of [Act: …], for the click.
+// actHit : the columns of one window of [Act: …], or of one key of the
+// sound, for the click.
 type actHit struct {
 	col0, col1 int // [col0, col1): from the start of its spans, then screen columns
 	w          *Window
+	key        rune // the sound: render.KeyPlay (pause or play), 's' (stop); 0 for a window
 }
 
 // actSpans : the [Act: …] list of the status bar, one span per window (a hot
@@ -794,6 +796,17 @@ func (u *UI) actAt(x int) *Window {
 		}
 	}
 	return nil
+}
+
+// statusKeyAt : the key of the sound under screen column x, on the status
+// line (render.KeyPlay, 's'); 0 when none.
+func (u *UI) statusKeyAt(x int) rune {
+	for _, h := range u.actHits {
+		if x >= h.col0 && x < h.col1 {
+			return h.key
+		}
+	}
+	return 0
 }
 
 // tabHit : the columns of one tab of the bar, for the click.
@@ -871,7 +884,7 @@ func (u *UI) tabAt(x int) (string, bool) {
 type statusSeg struct {
 	spans []render.Span
 	keep  bool
-	acts  []actHit // [Act: …]: its windows, columns from the start of the segment
+	acts  []actHit // [Act: …] and the sound: their clicks, columns from the start of the segment
 }
 
 // withTabs puts the tabs at the right end of the status line and keeps their
@@ -1038,6 +1051,24 @@ func (u *UI) drawStatus(b *strings.Builder, row, x0, cols int) {
 		}
 		cur = append(cur, l...)
 		add("]", st)
+		end(false)
+	}
+	// The sound held, in every window: it plays on in all of them. Its glyph
+	// is the one of its label: a click on it pauses or plays, a click on ■
+	// stops.
+	if p := u.audio; p != nil {
+		md := p.md
+		glyph, pos, length := "⏸", md.AudioPos, "-:--"
+		if md.Paused {
+			glyph = "▶"
+		}
+		if md.Duration > 0 {
+			pos, length = min(pos, md.Duration), render.Clock(md.Duration)
+		}
+		add(" [", st)
+		c := spansWidth(cur) // the glyph, a blank, the ■: one cell each
+		acts = append(acts, actHit{col0: c, col1: c + 1, key: render.KeyPlay}, actHit{col0: c + 2, col1: c + 3, key: 's'})
+		add(glyph+" ■ "+render.Truncate(p.who, 20, "…")+" "+render.Clock(pos)+"/"+length+"]", st)
 		end(false)
 	}
 	if s := u.search; s != nil {
