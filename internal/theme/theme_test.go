@@ -34,16 +34,39 @@ func TestParse(t *testing.T) {
 
 // A bot button is the text colour on palette 8; under the mouse, palette 0
 // on palette 7, bold: dark on light grey, legible in nearly every palette.
+// Both are underlined in the colour of the background: a thin gap between
+// two rows of buttons, with no line spent on it.
 func TestButtonRoles(t *testing.T) {
 	th, err := Parse(strings.NewReader(sample), "Test")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := th.Style(Button), (Style{FG: th.FG, BG: th.Palette[8]}); got != want {
+	if got, want := th.Style(Button), (Style{FG: th.FG, BG: th.Palette[8], Underline: true, UL: th.BG}); got != want {
 		t.Errorf("button: %+v, want %+v", got, want)
 	}
-	if got, want := th.Style(ButtonHover), (Style{FG: th.Palette[0], BG: th.Palette[7], Bold: true}); got != want {
+	if got, want := th.Style(ButtonHover), (Style{FG: th.Palette[0], BG: th.Palette[7], Bold: true, Underline: true, UL: th.BG}); got != want {
 		t.Errorf("button under the mouse: %+v, want %+v", got, want)
+	}
+	// The terminal theme has no background colour to underline with: no
+	// underline at all, not one in the text colour.
+	if s := Terminal().Style(Button); s.Underline {
+		t.Errorf("button of the terminal theme underlined: %+v", s)
+	}
+}
+
+// A straight underline takes its own colour (58) when it has one in RGB; a
+// colour the terminal keeps for itself leaves the underline in the text
+// colour.
+func TestSGRUnderlineColour(t *testing.T) {
+	bg, _ := Hex("#1e1e2e")
+	if got := (Style{Underline: true, UL: bg}).SGR(); got != "\x1b[0;4;58;2;30;30;46m" {
+		t.Fatalf("underline colour: %q", got)
+	}
+	if got := (Style{Underline: true, UL: Ansi(0)}).SGR(); got != "\x1b[0;4m" {
+		t.Fatalf("ANSI underline colour: %q", got)
+	}
+	if got := (Style{UL: bg}).SGR(); got != "\x1b[0m" {
+		t.Fatalf("colour with no underline: %q", got)
 	}
 }
 

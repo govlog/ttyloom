@@ -67,7 +67,29 @@ func (u *UI) kbLines() (*Item, []render.Line, int) {
 		return nil, nil, 0
 	}
 	lines := render.ButtonRows(it.Msg.Keyboard.Rows, u.width(), u.th, nil, u.kbHot)
+	centre(lines, u.width())
 	return it, lines, max(0, min(len(lines), u.areaRows()/3))
+}
+
+// centre moves the lines of a grid narrower than width to the middle of it,
+// their click zones with them.
+func centre(lines []render.Line, width int) {
+	grid := 0
+	for _, l := range lines {
+		grid = max(grid, render.Width(render.LineText(l)))
+	}
+	off := (width - grid) / 2
+	if off <= 0 {
+		return
+	}
+	pad := render.Span{Text: strings.Repeat(" ", off)}
+	for i := range lines {
+		lines[i].Spans = append([]render.Span{pad}, lines[i].Spans...)
+		for k := range lines[i].Actions {
+			lines[i].Actions[k].Col0 += off
+			lines[i].Actions[k].Col1 += off
+		}
+	}
 }
 
 // kbRows : the rows the keyboard panel takes from the message area.

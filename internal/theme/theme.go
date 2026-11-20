@@ -46,6 +46,7 @@ func Mix(a, b Color, f float64) Color {
 
 type Style struct {
 	FG, BG                                               Color
+	UL                                                   Color  // colour of the underline; the text colour when unset or not RGB
 	Bold, Italic, Underline, Curly, Strike, Dim, Reverse bool   // Curly : wavy underline, ignored if !Underline
 	URL                                                  string // OSC 8 link
 	Masked                                               bool   // the text shown is not URL: a click asks first
@@ -125,7 +126,10 @@ func (s Style) AppendSGR(b []byte) []byte {
 	// default) and Kind 1 (Ansi): in this package a Color never holds a real
 	// 256 index, only the 16-colour ANSI palette of Terminal().
 	// ponytail: wire 58;5;n if a 256-indexed Kind ever shows up.
-	if s.Underline && s.Curly && s.FG.Kind == 2 {
+	switch {
+	case s.Underline && s.UL.Kind == 2:
+		b = appendRGB(append(b, ";58;2;"...), s.UL.RGB)
+	case s.Underline && s.Curly && s.FG.Kind == 2:
 		b = appendRGB(append(b, ";58;2;"...), s.FG.RGB)
 	}
 	return append(b, 'm')
@@ -214,6 +218,13 @@ func (t Theme) Style(r Role) Style {
 		s.FG, s.BG = t.FG, t.Color(Button)
 	case ButtonHover:
 		s.FG, s.BG, s.Bold = t.Palette[0], t.Color(ButtonHover), true
+	}
+	if (r == Button || r == ButtonHover) && t.BG.Kind == 2 {
+		// Underlined in the colour of the background: a thin gap between
+		// two rows of buttons, which would merge into one block otherwise.
+		// Only with a background in RGB: else the terminal draws the
+		// underline in the text colour, a line under each button.
+		s.Underline, s.UL = true, t.BG
 	}
 	return s
 }

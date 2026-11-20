@@ -138,6 +138,22 @@ func TestBotKeyboardDeleted(t *testing.T) {
 	}
 }
 
+// The panel is as narrow as its keys need: it sits in the middle of the
+// message area, and a click there still presses the key.
+func TestBotKeyboardCentred(t *testing.T) {
+	u, b, out := kbUI(t, true)
+	live(u, fromBot(5, keys([]string{"OK"})))
+	x0, w := u.layout()
+	x, y, ok := screenAt(u, out, "OK")
+	if want := x0 + (w-(render.Width("OK")+4))/2 + 2; !ok || x != want {
+		t.Fatalf("key OK at column %d (found %v), want %d: the panel is not centred", x, ok, want)
+	}
+	click(u, x, y)
+	if !slices.Equal(b.sends, []string{"Alice: OK"}) {
+		t.Fatalf("click on the centred key: sends %q", b.sends)
+	}
+}
+
 // A click on a key of the panel presses it: a text key sends its label, a
 // key ttyloom does not handle (the phone number) only says so. The panel
 // takes its rows from the message area.
