@@ -237,6 +237,26 @@ func (u *UI) actAnchor(it *Item, keys ...rune) (x, y int) {
 	return x0, max(first, 0)
 }
 
+// btnHot : the pointer at column x of row y of rows on a grid of bot
+// buttons — on a line of it, at any column, and on the cell of a button or
+// of the "… N more" line; the zero Hot off the grid.
+func btnHot(rows []rowHit, x, y int) render.Hot {
+	var hot render.Hot
+	if y < 0 || y >= len(rows) {
+		return hot
+	}
+	for _, a := range rows[y].acts {
+		if a.Key != render.KeyButton && a.Key != render.KeyMoreButtons {
+			continue
+		}
+		hot.Grid = true
+		if x >= a.Col0 && x < a.Col1 {
+			hot.Btn, hot.More = a.Btn, a.Key == render.KeyMoreButtons
+		}
+	}
+	return hot
+}
+
 // btnTip : the hover popup of a button, known with no request — where a link
 // goes, else the whole label, which its cell may cut.
 func btnTip(b *model.Button) string {

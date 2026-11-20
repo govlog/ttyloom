@@ -147,6 +147,8 @@ const (
 	Error
 	StatusBG
 	Sep
+	Button      // a bot button: the text colour on a background of its own
+	ButtonHover // a bot button under the mouse
 )
 
 type Theme struct {
@@ -166,7 +168,7 @@ func Terminal() Theme {
 
 func (t Theme) Color(r Role) Color {
 	switch r {
-	case Dim, Sep:
+	case Dim, Sep, Button:
 		return t.Palette[8]
 	case Own:
 		return t.Palette[15]
@@ -178,6 +180,8 @@ func (t Theme) Color(r Role) Color {
 		return t.Palette[3]
 	case CodeBG, StatusBG:
 		return t.Palette[0]
+	case ButtonHover: // light grey in nearly every palette: dark text stays legible on it
+		return t.Palette[7]
 	case System:
 		return t.Palette[2]
 	case Error:
@@ -206,6 +210,10 @@ func (t Theme) Style(r Role) Style {
 		s.BG = t.Color(CodeBG)
 	case StatusBG:
 		s.FG, s.BG = t.FG, t.Color(StatusBG)
+	case Button:
+		s.FG, s.BG = t.FG, t.Color(Button)
+	case ButtonHover:
+		s.FG, s.BG, s.Bold = t.Palette[0], t.Color(ButtonHover), true
 	}
 	return s
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/govlog/ttyloom/internal/model"
 	"github.com/govlog/ttyloom/internal/render"
 	"github.com/govlog/ttyloom/internal/term"
+	"github.com/govlog/ttyloom/internal/theme"
 )
 
 // botAt : the date of the message of the bot in botUI.
@@ -326,6 +327,64 @@ func TestButtonHoverShowsURL(t *testing.T) {
 	}
 	if b.whoRead != 0 || len(b.presses) != 0 {
 		t.Fatalf("hover asked the network: %d WhoRead, %d presses", b.whoRead, len(b.presses))
+	}
+}
+
+// The pointer on a button lights that button alone, in the hover colours:
+// the message under it keeps its own background. On the text of the message,
+// the message is lit as usual and the button is plain again.
+func TestButtonHoverLightsButton(t *testing.T) {
+	u, _, out := botUI(t, [][]model.Button{{callback("Oui", "yes"), callback("Non", "no")}})
+	bx, by, ok := buttonAt(u, "Non")
+	if !ok {
+		t.Fatal("button Non not drawn")
+	}
+	bx += 2 // on its label
+	tx, ty, ok := screenAt(u, out, "menu")
+	if !ok {
+		t.Fatal("text of the message not drawn")
+	}
+	lit := u.th.Color(theme.CodeBG) // the background of a hovered message
+	// point : the pointer moves to (x, y); the button and the text as the
+	// next frame draws them.
+	point := func(x, y int) (btn, text theme.Style) {
+		u.hoverAt(x, y)
+		s := screen(u, out)
+		return s.At(bx, by).Style, s.At(tx, ty).Style
+	}
+	if btn, text := point(bx, by); btn != u.th.Style(theme.ButtonHover) || text.BG == lit {
+		t.Fatalf("pointer on Non: button in %+v, text on %+v; want the hover colours, the message not lit", btn, text.BG)
+	}
+	if btn, text := point(tx, ty); btn != u.th.Style(theme.Button) || text.BG != lit {
+		t.Fatalf("pointer on the text: button in %+v, text on %+v; want the button plain, the message lit", btn, text.BG)
+	}
+}
+
+// The pointer on a line of buttons off their cells — the gap between two
+// cells, the indent before them, past the grid — lights nothing: no button,
+// and no background on the message either.
+func TestButtonLineHoverLightsNothing(t *testing.T) {
+	u, _, out := botUI(t, [][]model.Button{{callback("Oui", "yes"), callback("Non", "no")}})
+	ox, y, ok := buttonAt(u, "Oui")
+	nx, _, ok2 := buttonAt(u, "Non")
+	tx, ty, ok3 := screenAt(u, out, "menu")
+	if !ok || !ok2 || !ok3 {
+		t.Fatalf("buttons drawn %v %v, text drawn %v", ok, ok2, ok3)
+	}
+	x0, _ := u.layout()
+	acts := u.hits[y].acts
+	lit, hot := u.th.Color(theme.CodeBG), u.th.Style(theme.ButtonHover)
+	u.hoverAt(tx, ty) // the message lit first: the line of buttons must put it out
+	for _, p := range []struct {
+		name string
+		x    int
+	}{{"the gap", x0 + acts[0].Col1}, {"the indent", x0}, {"past the grid", x0 + acts[len(acts)-1].Col1 + 2}} {
+		u.hoverAt(p.x, y)
+		s := screen(u, out)
+		if s.At(ox+2, y).Style == hot || s.At(nx+2, y).Style == hot || s.At(tx, ty).Style.BG == lit {
+			t.Errorf("pointer on %s: Oui in %+v, Non in %+v, text on %+v; want nothing lit",
+				p.name, s.At(ox+2, y).Style, s.At(nx+2, y).Style, s.At(tx, ty).Style.BG)
+		}
 	}
 }
 

@@ -32,6 +32,21 @@ func TestParse(t *testing.T) {
 	}
 }
 
+// A bot button is the text colour on palette 8; under the mouse, palette 0
+// on palette 7, bold: dark on light grey, legible in nearly every palette.
+func TestButtonRoles(t *testing.T) {
+	th, err := Parse(strings.NewReader(sample), "Test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := th.Style(Button), (Style{FG: th.FG, BG: th.Palette[8]}); got != want {
+		t.Errorf("button: %+v, want %+v", got, want)
+	}
+	if got, want := th.Style(ButtonHover), (Style{FG: th.Palette[0], BG: th.Palette[7], Bold: true}); got != want {
+		t.Errorf("button under the mouse: %+v, want %+v", got, want)
+	}
+}
+
 func TestSGR(t *testing.T) {
 	c, _ := Hex("#ff0000")
 	if got := (Style{FG: c, Bold: true}).SGR(); got != "\x1b[0;1;38;2;255;0;0m" {

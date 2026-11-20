@@ -232,18 +232,26 @@ func (u *UI) dragTo(y, view int) {
 	u.scroll(w, scrollFromY(min(max(y, 0), view-1), view, total)-w.Scroll)
 }
 
-// hoverAt updates the message under the pointer. true when the hover changed
-// (the only case where a mouse move is worth a repaint).
+// hoverAt updates the message under the pointer, and where the pointer is
+// on a grid of bot buttons: in that message, or in the keyboard panel. true
+// when one of them changed (the only case where a mouse move is worth a
+// repaint).
 func (u *UI) hoverAt(x, y int) bool {
-	it := u.hoverItem(x, y)
-	if u.hover == it {
+	it, hot := u.hoverItem(x, y), render.Hot{}
+	if it != nil {
+		x0, _ := u.layout()
+		hot = btnHot(u.hits, x-x0, y)
+	}
+	kb := u.kbHotAt(x, y)
+	if u.hover == it && u.hoverBtn == hot && u.kbHot == kb {
 		return false
 	}
-	// The hover background is baked into the cached lines of both messages:
-	// they are drawn again, as on a selection change. No height changes.
+	// The hover background and the lit button are baked into the cached
+	// lines of both messages: they are drawn again, as on a selection change.
+	// No height changes. The panel is drawn at each frame.
 	u.hover.Invalidate()
 	it.Invalidate()
-	u.hover = it
+	u.hover, u.hoverBtn, u.kbHot = it, hot, kb
 	return true
 }
 

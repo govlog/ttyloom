@@ -9,6 +9,7 @@ import (
 
 	"github.com/govlog/ttyloom/internal/config"
 	"github.com/govlog/ttyloom/internal/i18n"
+	"github.com/govlog/ttyloom/internal/render"
 	"github.com/govlog/ttyloom/internal/spell"
 )
 
@@ -87,7 +88,7 @@ var settings = []setting{
 			// the next move.
 			u.zone, u.sideHov = zoneNone, 0
 			if u.cfg.Hover == config.HoverOff {
-				u.hover = nil
+				u.hover, u.hoverBtn, u.kbHot = nil, render.Hot{}, render.Hot{}
 			}
 			return true
 		}},

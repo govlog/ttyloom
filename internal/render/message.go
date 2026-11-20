@@ -40,6 +40,10 @@ type Opts struct {
 	// with the "(deleted)" marker after it, instead of the marker alone.
 	Reveal bool
 	Hover  *model.Msg // message under the mouse: background, no marker
+	// HoverBtn : the mouse on the grid of bot buttons of Hover. Anywhere on
+	// it, Hover gets no background; the cell under it alone lights, in
+	// ButtonHover.
+	HoverBtn Hot
 	// Part : m is one more media of a message (Msg.More), drawn under it — its
 	// label and its image alone, at the indent of the text.
 	Part bool
@@ -121,9 +125,13 @@ func Message(m *model.Msg, o Opts) []Line {
 		return Plain("*** "+Clean(m.Service), th.Style(theme.System), o.Width)
 	}
 	sel := o.Selected == m
+	var hot Hot // the mouse on the grid of bot buttons of m
+	if o.Hover == m {
+		hot = o.HoverBtn
+	}
 	// Hover: same background as the selection, without the marker. The selection
-	// wins.
-	hov := !sel && o.Hover == m
+	// wins; on the bot buttons, the one under the mouse lights alone.
+	hov := !sel && o.Hover == m && hot == (Hot{})
 	if sel {
 		o.Width-- // column of the marker
 	}
@@ -163,7 +171,7 @@ func Message(m *model.Msg, o Opts) []Line {
 	// on an echo transcript: a local copy, nothing there can press them.
 	if len(m.Buttons) > 0 && !o.Part && !o.echo && (!m.Deleted || o.Reveal) {
 		pressed := func(b *model.Button) bool { return o.Pressed != nil && o.Pressed(m, b) }
-		for _, l := range ButtonRows(m.Buttons, bw, th, pressed) {
+		for _, l := range ButtonRows(m.Buttons, bw, th, pressed, hot) {
 			l.TextCol = indent // not text to copy: Text stays false
 			lines = append(lines, l)
 		}

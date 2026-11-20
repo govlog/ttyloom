@@ -1135,17 +1135,19 @@ they show 👍 until visited. A muted conversation keeps a dimmed mark and sends
 no notification.
 
 The buttons a Telegram bot puts under its message show as a grid under it,
-12 rows at most, then a `… N more` line that lists them all, as `b` does. A
-click presses the button: the press goes to the bot, and the button stays in
-reverse video until the bot answers, 10 seconds at most. The answer shows in
-the status bar; an alert also stays as a line in the window. A link button
-asks before it opens and names its address; a link in an answer is shown in
-the status bar, never opened. A copy button copies its text, a profile button
-opens the private conversation of its user when it is among your
-conversations. The pointer on a button shows its whole label, or the address
-of a link. Web apps, games, payments and buttons behind a password are drawn
-dimmed: a click on one only says it is not supported. A bot account sees the
-buttons but cannot press them.
+each button on a background of its own, the grid only as wide as its longest
+label needs, 12 rows at most, then a `… N more` line that lists them all, as
+`b` does. A click presses the button: the press goes to the bot, and the
+button stays in reverse video until the bot answers, 10 seconds at most. The
+answer shows in the status bar; an alert also stays as a line in the window.
+A link button asks before it opens and names its address; a link in an
+answer is shown in the status bar, never opened. A copy button copies its
+text, a profile button opens the private conversation of its user when it is
+among your conversations. The pointer on a button lights that button, not
+the whole message, and shows its whole label, or the address of a link. Web
+apps, games, payments and buttons behind a password are drawn dimmed: a click
+on one only says it is not supported. A bot account sees the buttons but
+cannot press them.
 
 A Telegram bot can also send a keyboard with its message. Its keys show in a
 panel between the messages and the status bar, a third of the message area at

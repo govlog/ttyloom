@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/govlog/ttyloom/internal/config"
 	"github.com/govlog/ttyloom/internal/i18n"
 	"github.com/govlog/ttyloom/internal/model"
 	"github.com/govlog/ttyloom/internal/render"
@@ -65,7 +66,7 @@ func (u *UI) kbLines() (*Item, []render.Line, int) {
 	if it == nil || u.kbHidden[w.Chat.Key()] {
 		return nil, nil, 0
 	}
-	lines := render.ButtonRows(it.Msg.Keyboard.Rows, u.width(), u.th, nil)
+	lines := render.ButtonRows(it.Msg.Keyboard.Rows, u.width(), u.th, nil, u.kbHot)
 	return it, lines, max(0, min(len(lines), u.areaRows()/3))
 }
 
@@ -114,6 +115,19 @@ func (u *UI) kbMouse(m term.MouseEvent) bool {
 		u.openKeyboard(u.view())
 	}
 	return true
+}
+
+// kbHotAt : the pointer at (x, y) on the keyboard panel of the last frame,
+// the key under it lit. None with hover off, under an overlay with the lead,
+// off the columns of the messages (sidebar, scrollbar), or under the @… or
+// :… box, which sits over the panel.
+func (u *UI) kbHotAt(x, y int) render.Hot {
+	x0, cols := u.layout()
+	if u.cfg.Hover == config.HoverOff || u.overlayLead() || x < x0 || x >= x0+cols ||
+		(u.pop != nil && u.popRect().hits(y, x, 1, 1)) {
+		return render.Hot{}
+	}
+	return btnHot(u.kbDrawn, x-x0, y-u.tabRow()+len(u.kbDrawn))
 }
 
 // hideKb hides (on) or shows the keyboard panel of chat k.

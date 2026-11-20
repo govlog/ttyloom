@@ -142,6 +142,7 @@ type UI struct {
 	selA, selB selPos              // text selection drag: press cell and pointer cell; selB.item nil = not moved yet (click)
 	selX, selY int                 // last pointer cell of the drag, on screen: the tick scrolls while it sits on an edge row
 	hover      *Item               // message under the pointer (hover), window shown
+	hoverBtn   render.Hot          // the pointer on the bot buttons of hover: no background, the button under it lit alone
 	zone       zone                // area under the pointer: what the wheel acts on (follow-mouse)
 	barShown   bool                // the last frame drew a scrollbar, which the zone colours
 	who        *whoBox             // hover popup: who read (tick) or who reacted
@@ -172,6 +173,7 @@ type UI struct {
 	kbHidden    map[model.ChatKey]bool  // keyboard panels of bots hidden ([⌨], a single-use key pressed), by chat (botkb.go)
 	kbTop       int                     // first line of the keyboard panel shown: the wheel scrolls it
 	kbDrawn     []rowHit                // lines of the keyboard panel of the last frame, for the mouse
+	kbHot       render.Hot              // key of the keyboard panel under the pointer, lit (kbHotAt)
 	pager       *pager                  // page waiting to be shown, only one at a time
 	pasteAsk    string                  // multiline paste waiting for a decision (e/c/a)
 	pasteAt     time.Time               // when pasteAsk opened (typedAhead)
@@ -1102,7 +1104,7 @@ func (u *UI) opts() render.Opts {
 	// keyboard, the item pointed at is no longer its own (the aggregate shares
 	// the *model.Msg, it would highlight the wrong message).
 	if u.hover != nil && slices.Contains(v.Items, u.hover) {
-		o.Hover = u.hover.Msg
+		o.Hover, o.HoverBtn = u.hover.Msg, u.hoverBtn
 	}
 	return o
 }
@@ -2415,6 +2417,7 @@ func (u *UI) key(k term.Key) {
 			u.hover.lines = nil
 			u.hover = nil
 		}
+		u.hoverBtn, u.kbHot = render.Hot{}, render.Hot{}
 		if u.zone == zoneSide { // the keyboard the pointer gave goes back with it
 			u.find.keys = false
 		}

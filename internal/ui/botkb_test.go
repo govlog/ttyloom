@@ -290,6 +290,40 @@ func TestBotKeyboardMoreLine(t *testing.T) {
 	}
 }
 
+// The pointer on the "… N more" line of the panel lights it in the hover
+// colours, and only while it is there. /set hover off puts it out at once,
+// and nothing lights after.
+func TestBotKeyboardHover(t *testing.T) {
+	u, _, out := kbUI(t, true)
+	u.t.Rows = 60 // a panel tall enough for the whole grid
+	live(u, fromBot(5, keys(rowsOf(render.MaxButtonRows+2)...)))
+	x, y, ok := screenAt(u, out, i18n.T(i18n.Plural(2, "buttons_more"), 2))
+	if !ok {
+		t.Fatal("no more line in the panel")
+	}
+	hot := u.th.Style(theme.ButtonHover)
+	// point : the pointer moves to (px, py); the more line as the next frame
+	// draws it is lit.
+	point := func(px, py int) bool {
+		u.hoverAt(px, py)
+		return screen(u, out).At(x, y).Style == hot
+	}
+	if !point(x, y) {
+		t.Fatal("pointer on the more line: not lit")
+	}
+	if point(x, 0) {
+		t.Fatal("pointer up in the messages: the more line still lit")
+	}
+	point(x, y)
+	u.setCmd([]string{"hover", "off"})
+	if screen(u, out).At(x, y).Style == hot {
+		t.Fatal("hover off, the pointer still on the more line: still lit")
+	}
+	if point(x, y) {
+		t.Fatal("hover off, the pointer back on the more line: lit")
+	}
+}
+
 // /keyboard lists the keys of the bot, one entry each: Enter presses the
 // key chosen, as a click on the panel does.
 func TestKeyboardList(t *testing.T) {
