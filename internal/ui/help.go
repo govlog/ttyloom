@@ -40,6 +40,7 @@ var helpTopics = []topic{
 	{"/msg", "help_msg", "chats"},
 	{"/me", "help_me", "chats"},
 	{"/shrug", "help_shrug", "chats"},
+	{"/poll", "help_poll", "chats"},
 	{"/away", "help_away", "chats"},
 	{"/chats", "help_chats", "chats"},
 	{"/net", "help_net", "chats"},
@@ -78,6 +79,7 @@ var helpTopics = []topic{
 	{"c", "help_key_c", "messages"},
 	{"g", "help_key_g", "messages"},
 	{"b", "help_key_b", "messages"},
+	{"x", "help_key_x", "messages"},
 	{"Esc", "help_esc", "messages"},
 
 	// Media

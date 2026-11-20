@@ -222,6 +222,34 @@ type Keyboard struct {
 	SingleUse, Hide bool
 }
 
+// PollOption : one answer of a Poll. ID is the handle of the network for a
+// vote (Voter). Text is raw: the UI cleans it. Mine : I chose it. Correct :
+// the right answer of a quiz, once the network says it.
+type PollOption struct {
+	ID, Text      string
+	Votes         int
+	Mine, Correct bool
+}
+
+// Poll : the poll of a message (Msg.Poll). Question and Solution are raw:
+// the UI cleans them. Results : the counts of the options are known (I
+// voted, or the poll is closed); Total counts the voters either way. Multi :
+// more than one answer allowed. Quiz : one answer is right, Solution says why.
+type Poll struct {
+	Question                     string
+	Options                      []PollOption
+	Total                        int
+	Multi, Quiz, Closed, Results bool
+	Solution                     string
+}
+
+// PollSpec : a poll to create (PollSender), a question and its answers.
+type PollSpec struct {
+	Question string
+	Options  []string
+	Multi    bool
+}
+
 type SpanKind int
 
 const (
@@ -292,7 +320,10 @@ type Msg struct {
 	Media     *Media
 	// More : the media after Media, for a network that sends several with one
 	// message (Discord attachments). The UI shows each on lines of its own.
-	More    []*Media
+	More []*Media
+	// Poll : the poll the message carries, nil with none. A poll is not a
+	// media: Media stays nil.
+	Poll    *Poll
 	Reply   *Quote
 	FwdFrom string
 	Edited  bool
@@ -327,7 +358,8 @@ type Msg struct {
 func (m *Msg) Key() ChatKey { return ChatKey{Net: m.Net, ID: m.ChatID} }
 
 // Summary : what a one-line view shows of m (a quote, a search hit) — its
-// service line, else its text, else the label of its media.
+// service line, else its text, else the label of its media, else the
+// question of its poll.
 func (m *Msg) Summary() string {
 	switch {
 	case m.Service != "":
@@ -336,6 +368,8 @@ func (m *Msg) Summary() string {
 		return m.Text
 	case m.Media != nil:
 		return m.Media.Label
+	case m.Poll != nil:
+		return "📊 " + m.Poll.Question
 	}
 	return ""
 }
@@ -584,6 +618,16 @@ type EvAnswer struct {
 	Alert  bool
 	URL    string
 	Err    string
+}
+
+// EvPoll : the new state of the poll of message ID (a vote, mine or
+// another's; the poll closed). Min : the network left my votes out, Mine is
+// false on every option: the UI keeps the Mine it has.
+type EvPoll struct {
+	ChatID int64
+	ID     int
+	Poll   *Poll
+	Min    bool
 }
 type EvInfo struct {
 	ChatID int64

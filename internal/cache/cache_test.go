@@ -101,6 +101,32 @@ func TestSaveLoadHistoryRoundTrip(t *testing.T) {
 	}
 }
 
+// TestCachePollAndButtons : the buttons, the keyboard and the poll of a
+// message come back from the disk as they went, with no new cache version.
+func TestCachePollAndButtons(t *testing.T) {
+	c := New(t.TempDir(), 2000)
+	msg := model.Msg{ID: 1, ChatID: 100,
+		Buttons: [][]model.Button{{
+			{Label: "⏰ In 30 min", Kind: model.BtnCallback, Data: []byte("snooze:1234")},
+			{Label: "📁 Details", Kind: model.BtnURL, URL: "https://example.com/details"},
+		}},
+		Keyboard:   &model.Keyboard{Rows: [][]model.Button{{{Label: "Oui", Kind: model.BtnText}}}, SingleUse: true},
+		ForceReply: true,
+		Poll: &model.Poll{Question: "Pizza ?", Total: 10, Multi: true, Quiz: true, Closed: true, Results: true, Solution: "parce que",
+			Options: []model.PollOption{
+				{ID: "MA==", Text: "Oui", Votes: 7, Mine: true},
+				{ID: "MQ==", Text: "Non", Votes: 3, Correct: true},
+			}},
+	}
+	if err := c.SaveHistory(100, []model.Msg{msg}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.LoadHistory(100)
+	if err != nil || len(got) != 1 || !reflect.DeepEqual(got[0], msg) {
+		t.Fatalf("read back %+v (%v), want %+v", got, err, msg)
+	}
+}
+
 func TestSaveHistoryKeepsLastMax(t *testing.T) {
 	c := New(t.TempDir(), 200) // explicit cap: checks that SaveHistory follows the parameter, not a fixed constant
 

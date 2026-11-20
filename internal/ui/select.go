@@ -103,6 +103,8 @@ func (u *UI) selKey(w *Window, r rune) bool {
 		u.jumpTo(u.chatOf(m), m.Reply.ID)
 	case r == 'b' && act && len(m.Buttons) > 0 && u.capsOf(m).Buttons:
 		u.openButtons(w, it)
+	case r == 'x' && act && render.Votable(m.Poll) && u.capsOf(m).Polls:
+		u.openPoll(w, it)
 	default:
 		u.setSel(w, nil) // any other key: the input takes the lead back
 		return false
@@ -129,6 +131,14 @@ func (u *UI) actClick(w *Window, it *Item, a render.Action) {
 	case a.Key == render.KeyButton: // a button of a bot: the one drawn there
 		if it != nil && it.Msg != nil && a.Btn != nil {
 			u.pressButton(it, a.Btn)
+		}
+	case a.Key == render.KeyVote: // an option of a poll: the one drawn there
+		if it != nil && it.Msg != nil {
+			u.voteOpt(it, a.Opt)
+		}
+	case a.Key == render.KeyVoteSend: // "[ Vote ]" under a multiple choice
+		if it != nil && it.Msg != nil {
+			u.voteSend(it)
 		}
 	case it != nil:
 		u.setSel(w, it) // the palette acts on the message clicked

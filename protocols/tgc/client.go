@@ -57,7 +57,7 @@ type Client struct {
 	connEv   atomic.Pointer[model.Event]
 	connWake chan struct{}
 
-	mu sync.Mutex // guards seen, floodUntil, gifUser, fills, stickers and pinFetched
+	mu sync.Mutex // guards seen, floodUntil, gifUser, fills, stickers, pinFetched and polls
 	// ponytail: session cache with no eviction, a few hundred bytes per peer
 	// seen; move to an LRU if an account ever sees tens of thousands.
 	seen       map[int64]peers.Peer // peers already seen, by TDLib id: names with no network
@@ -72,12 +72,19 @@ type Client struct {
 	// pinFetched : chats whose newest pinned message was read, or is being
 	// read (fetchPins), once per session. A failed read removes its chat.
 	pinFetched map[int64]bool
+	// polls : the message each poll was last seen in, by poll id — an update
+	// of the results can name the poll alone (pollUpdate).
+	// ponytail: no eviction (the polls of a session are few), and one message
+	// per poll: a poll forwarded to other chats keeps its id, and only the
+	// copy seen last gets the counts of such an update. An LRU, or a list of
+	// messages per poll, if either ever shows.
+	polls map[int64]pollRef
 }
 
 func New(cfg Config, events chan<- model.Event) *Client {
 	c := &Client{Poster: model.Poster{Events: events}, cfg: cfg, dl: downloader.NewDownloader(),
 		dlSem: make(chan struct{}, 3), ulSem: make(chan struct{}, 2), seen: map[int64]peers.Peer{}, fills: map[[2]int64]uint64{},
-		fillSem: make(chan struct{}, 2), pinFetched: map[int64]bool{}, connWake: make(chan struct{}, 1)}
+		fillSem: make(chan struct{}, 2), pinFetched: map[int64]bool{}, polls: map[int64]pollRef{}, connWake: make(chan struct{}, 1)}
 	lg := logger{c}
 	// The gap handler is built before the client (it is its UpdateHandler); it
 	// hands over to c.hook, wired after the peers are made.

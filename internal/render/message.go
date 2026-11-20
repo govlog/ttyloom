@@ -71,6 +71,9 @@ type Opts struct {
 	// Pressed : the button b of m waits for the answer of its bot, drawn in
 	// inverse video. nil: nothing pressed.
 	Pressed func(m *model.Msg, b *model.Button) bool
+	// Checked : the boxes I checked in the poll of m and did not send yet,
+	// by rank of option. nil, or shorter than the options: not checked.
+	Checked func(m *model.Msg) []bool
 }
 
 // Stamp : the time prefix of a line ("15:04 ", with seconds on o.Seconds).
@@ -186,9 +189,9 @@ func Message(m *model.Msg, o Opts) []Line {
 		paintMark(lines, th, sel)
 	}
 	// --- actions ---
-	// msgBody placed the reactions, and ButtonRows the buttons, from the start
-	// of the body: the prefix or the indent, and the marker, push them by
-	// TextCol. They are the only actions so far.
+	// msgBody placed the reactions and the poll, and ButtonRows the buttons,
+	// from the start of the body: the prefix or the indent, and the marker,
+	// push them by TextCol. They are the only actions so far.
 	for i := range lines {
 		for k := range lines[i].Actions {
 			lines[i].Actions[k].Col0 += lines[i].TextCol
@@ -318,9 +321,10 @@ type msgMarks struct {
 }
 
 // msgBody : the sections of a message (quote, forward, text or "deleted",
-// media label, error, reactions) wrapped to bw columns, with the marks the
-// actions need and the raw quote, which is the label of its link back. The
-// reaction lines carry their actions, columns from the start of the body.
+// media label, poll, error, reactions) wrapped to bw columns, with the marks
+// the actions need and the raw quote, which is the label of its link back.
+// The reaction and poll lines carry their actions, columns from the start of
+// the body.
 func msgBody(m *model.Msg, o Opts, bw int) (lines []Line, mk msgMarks, quote string) {
 	th := o.Theme
 	dim := th.Style(theme.Dim)
@@ -389,6 +393,11 @@ func msgBody(m *model.Msg, o Opts, bw int) (lines []Line, mk msgMarks, quote str
 			sections = append(sections, []Span{{media.MapAttribution, credit}})
 		}
 	}
+	pollSec := -1 // its lines come from PollLines, not from Wrap
+	if m.Poll != nil && shown {
+		pollSec = len(sections)
+		sections = append(sections, nil)
+	}
 	if m.Err != "" {
 		sections = append(sections, []Span{{i18n.T("msg_failed", Clean(m.Err)), th.Style(theme.Error)}})
 	}
@@ -424,7 +433,12 @@ func msgBody(m *model.Msg, o Opts, bw int) (lines []Line, mk msgMarks, quote str
 
 	mk = msgMarks{reply: -1, label: -1, reactFirst: -1, reactLast: -1}
 	for i, sec := range sections {
-		ls := Wrap(sec, bw)
+		var ls []Line
+		if i == pollSec {
+			ls = msgPoll(m, o, bw)
+		} else {
+			ls = Wrap(sec, bw)
+		}
 		if i == reactSec {
 			mk.reactFirst = len(lines)
 			placeActs(ls, sec, ra, at)
@@ -596,6 +610,9 @@ func SelActs(m *model.Msg, own, jump bool, caps model.Caps) []Act {
 	if Actionable(m) {
 		if len(m.Buttons) > 0 && caps.Buttons { // the list of the buttons of a bot
 			out = append(out, Act{'b', i18n.T("act_buttons"), "", 0})
+		}
+		if Votable(m.Poll) && caps.Polls { // the options of a poll, or my vote to take back
+			out = append(out, Act{'x', i18n.T("act_vote"), "", 0})
 		}
 		if own {
 			if caps.Edit {

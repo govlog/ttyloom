@@ -78,6 +78,9 @@ func (c *Client) convert(ctx context.Context, mc tg.MessageClass, ent peer.Entit
 			m.From = a
 		}
 		m.Media = mediaOf(v.Media)
+		if mp, ok := v.Media.(*tg.MessageMediaPoll); ok {
+			m.Poll = c.keepPoll(chat.ID, v.ID, mp.Poll, mp.Results)
+		}
 		if f, ok := v.GetFwdFrom(); ok {
 			switch {
 			case f.FromName != "":
@@ -99,6 +102,8 @@ func (c *Client) convert(ctx context.Context, mc tg.MessageClass, ent peer.Entit
 						q.Text = "…"
 						if md := mediaOf(h.ReplyMedia); md != nil {
 							q.Text = md.Label
+						} else if mp, ok := h.ReplyMedia.(*tg.MessageMediaPoll); ok {
+							q.Text = oneLine((&model.Msg{Poll: pollOf(mp.Poll, mp.Results)}).Summary())
 						}
 					}
 				}

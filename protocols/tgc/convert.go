@@ -92,7 +92,7 @@ func mediaOf(mm tg.MessageMediaClass) *model.Media {
 	case *tg.MessageMediaContact:
 		return &model.Media{Kind: model.MediaOther, Label: strings.TrimSpace(fmt.Sprintf("[contact %s %s %s]", v.FirstName, v.LastName, v.PhoneNumber))}
 	case *tg.MessageMediaPoll:
-		return &model.Media{Kind: model.MediaOther, Label: i18n.T("media_poll", v.Poll.Question.Text)}
+		return nil // not a media: convert fills Msg.Poll
 	case *tg.MessageMediaDice:
 		return &model.Media{Kind: model.MediaOther, Label: fmt.Sprintf("[%s %d]", v.Emoticon, v.Value)}
 	}

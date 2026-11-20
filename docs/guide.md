@@ -316,7 +316,8 @@ messages received after login; `/chats`, `/history`, `/search`, the
 new-conversation box, the GIF picker and the media browser are unavailable.
 `/query @user` or `/join @channel` chooses where to send. A bot cannot initiate
 a private conversation with a user who has not contacted it. The buttons of
-another bot show, but a bot cannot press them.
+another bot and the polls show, but a bot can neither press the buttons nor
+vote; it can create a poll with `/poll`.
 
 Bot sessions use `session-bot.json`, separate from the user session. Switching
 modes does not merge identities.
@@ -706,6 +707,7 @@ global again. A single network has no tabs.
 | `/telegram [status\|login\|logout\|disconnect]`, `/discord [status\|login\|logout\|disconnect]` | One network: its status, a new login (Discord runs `token_cmd` again), a logout (Telegram ends the session on the server) or a `disconnect`, which cuts the connection and keeps the session. |
 | `/fold [section]` | Toggle a sidebar section by key, such as `telegram` or `discord:Gophers`, or a displayed-name prefix. No argument lists sections and their collapsed/expanded state. |
 | `/mute [name]`, `/unmute [name]` | Mute the conversation of the window, or the one named (exact name or prefix): no bell, no notification and no pulse in the sidebar, even on a mention; its unread count stays, dimmed, in its own line only (not in `[Act: …]` nor in the count of its tab). A section key of the sidebar (the keys of `/fold`, such as `/mute discord:Gophers`; Tab completes them) mutes a whole section instead, a Discord server for example: all its conversations, the ones that come later too, its header dimmed, and a muted server goes after the other servers of its network whatever the sort, however many unread messages it holds; in the windows list its windows take the darkest colour, like the oldest ones. A conversation with that exact name comes first. `/mute` alone in a window with no conversation lists the muted conversations and sections. Saved in `muted.toml` (`chats`, `sections`); the network is not told. A section is known by its name: a server renamed must be muted again. |
+| `/poll [-m] question \| option 1 \| option 2` | Create a poll in the conversation of the window (Telegram, bot accounts included). See [Messages](#messages). |
 | `/note [text]`, `/unnote` | A local one-line note on the conversation of the window, shown in a red banner at the top like a pinned message — and over one while it is there. `/note` alone shows it, a new `/note` replaces it, `/unnote` removes it. Saved in `notes.toml`; the network is not told. On Telegram and Discord a note belongs to the account that wrote it: another account on the same network does not see it. On IRC it belongs to the network, and a nick change keeps it. |
 | `/history N`, `/hist N` | Load N older messages, 50 by default and at most what a window keeps (2000, or `cache_messages` when higher); PgUp at the top also loads older history. |
 | `/clear`, `/c` | Clear the current window. Ctrl+L only clears the screen: the lines stay in the history. `/clear` keeps the disk history too: the next write merges the window into the file instead of replacing it. |
@@ -1107,8 +1109,9 @@ or shifting text.
 
 A right click on a message opens its context menu at the pointer: the quick
 reactions the chat allows on the first row (click one to toggle it), then the
-actions of the message — go to the quoted message, the buttons of a bot, reply,
-forward, react, pin or unpin, copy, info, open, view, play — with edit and delete last. The entry under the pointer is
+actions of the message — go to the quoted message, the buttons of a bot, the
+vote of a poll, reply, forward, react, pin or unpin, copy, info, open, view,
+play — with edit and delete last. The entry under the pointer is
 the current one; Enter or a click runs it, any other key closes the menu.
 The quick reactions, like the reaction picker, start with the reactions your
 account uses most: on Telegram the quick bar of the official apps, on Discord
@@ -1142,6 +1145,33 @@ of a link. Web apps, games, payments and buttons behind a password are drawn
 dimmed: a click on one only says it is not supported. A bot account sees the
 buttons but cannot press them.
 
+A Telegram poll shows under its message: `📊` and its question, then one line
+per option. Before your vote, each option has a box, `( )`, or `[ ]` for a
+multiple choice, and the last line counts the votes. A click on an option
+votes for it; on a multiple choice it checks or unchecks the box, and a
+`[ Vote ]` line sends the boxes checked. `x` on the selected message, or its
+right-click menu, does the same from the keyboard: one entry per option, and
+on a multiple choice Enter checks the option and leaves the list open, until
+its last entry, “Vote”. After your vote, or once the poll is closed, each
+option shows a bar, its count and its share, ✓ on your choices; while the
+poll is open, `x` then offers “Retract my vote”, which takes your vote back.
+A quiz shows its right answer and your wrong one in colour, with its
+explanation, and its answer is final.
+The counts move as Telegram sends them, never before; a bot account sees the
+polls but cannot vote.
+
+```text
+/poll -m Pizza tonight? | Margherita | Calzone | Four cheese
+```
+
+`/poll` creates a poll in the conversation of the window: the question, then 2
+to 10 options, each after a `|`; `\|` writes a `|` in the question or in an
+option, and `-m` at the start allows several answers. The poll shows at once,
+like a message on its way, and a refusal of the network shows as a failed
+send. There is no quiz and no duration (`-d` is refused), and a poll cannot be
+closed from ttyloom. `/poll` is Telegram only, bot accounts included: Tab
+does not offer it on Discord or IRC, and typed there it says so.
+
 A deleted message shows
 the "(deleted)" marker alone: a click on it reveals the content the cache
 still holds, the next click hides it again.
@@ -1164,6 +1194,7 @@ sidebar wheel switching; normal message scrolling remains available.
 | `c` | Copy message text through OSC 52. |
 | `g` | Jump to a quoted message, or from a search result to its conversation. Clicking the quote does the same; missing surrounding history is loaded. |
 | `b` | List the buttons of a bot under the message; Enter or a click presses one, as a click on the button does. |
+| `x` | Vote in the poll of the message: one entry per option, Enter votes, or on a multiple choice checks the option, and “Vote” sends. After your vote, “Retract my vote” takes it back (not in a quiz). |
 | Escape | Deselect. |
 
 Up on an empty input edits your last message when no other editing/selection

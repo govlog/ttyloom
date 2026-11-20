@@ -76,13 +76,15 @@ func Cut(l Line, c0, c1 int) (before, mid, after []Span) {
 
 // Action : clickable area [Col0, Col1). Key is the matching key of the
 // palette; KeyReact also carries the emoji of the reaction clicked, KeyJump
-// the id of the message aimed at, KeyButton the button clicked.
+// the id of the message aimed at, KeyButton the button clicked, KeyVote the
+// option clicked.
 type Action struct {
 	Col0, Col1 int
 	Key        rune
 	Emoji      string
 	ID         int
 	Btn        *model.Button // KeyButton: the button itself, in the rows drawn
+	Opt        int           // KeyVote: rank of the option in Poll.Options
 }
 
 const (
@@ -93,6 +95,8 @@ const (
 	KeyFile        = 'F' // click on the label of a media with a file: the menu of the file
 	KeyButton      = 'B' // click on a bot button: Btn
 	KeyMoreButtons = 'b' // "… N more" line of the buttons: same as the palette key b
+	KeyVote        = 'P' // click on a poll option: Action.Opt
+	KeyVoteSend    = 'W' // "[ Vote ]" line of a multiple-choice poll
 )
 
 type Img struct {

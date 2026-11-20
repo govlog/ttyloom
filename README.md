@@ -37,7 +37,7 @@ Capabilities depend on the network. Unsupported actions are hidden.
 
 | Network | Available now | Limits |
 | --- | --- | --- |
-| Telegram | User and bot login, DMs, groups, channels, media, search, reactions, pinned messages, read state, bot buttons | Bot mode receives new messages; no account history or dialog list. Web app, game and payment buttons are not supported |
+| Telegram | User and bot login, DMs, groups, channels, media, search, reactions, pinned messages, read state, bot buttons, polls | Bot mode receives new messages; no account history or dialog list. Web app, game and payment buttons are not supported; no quiz creation |
 | Discord | User accounts, DMs, group DMs, server text channels, media, search, reactions, pinned messages, GIFs | No threads, forums, voice, read receipts or bot-account mode |
 | WhatsApp | Planned | No implementation yet |
 | IRC | As many networks as wanted, no bouncer: channels, private chats, `/whois`, members, mIRC styles, DCC SEND/GET | No history on the server (the disk cache is the scrollback); no edits, reactions, pinned messages, read receipts, search, GIFs or media browser; no DCC resume or DCC CHAT |
@@ -215,6 +215,7 @@ Review `download_dir` and `log_dir` in that configuration. Caches written with e
 | Select a message | Alt+↑ / Alt+↓ or click |
 | Reply / forward / edit / react / copy selection | `p` / `f` / `e` / `r` / `c`, or the right-click menu |
 | Press a button under a bot's message | Click it, or `b` on the selected message; a link button asks first |
+| Vote in a poll, take your vote back / create a poll | Click an option, or `x` on the selected message / `/poll [-m] question \| yes \| no` |
 | Edit my previous message, the next one | Ctrl+↑ / Ctrl+↓ |
 | Paste / send a file | Ctrl+V / `/send path [caption]`, `/send "path with spaces" [caption]` |
 | Bold / italic / underline in the draft | Ctrl+B / Ctrl+I / Ctrl+U |

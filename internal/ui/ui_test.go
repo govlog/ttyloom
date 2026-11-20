@@ -643,6 +643,10 @@ type fakeBackend struct {
 	// Bot buttons (buttons_test.go).
 	presses []model.Button // Press calls: the button
 	pressOn []string       // Press calls: "<chat title>:<id>"
+	// Polls (poll_test.go).
+	votes  [][]string       // Vote calls: the ids of the options chosen
+	voteOn []string         // Vote calls: "<chat title>:<id>"
+	polls  []model.PollSpec // SendPoll calls
 }
 
 func (f *fakeBackend) Caps() model.Caps { return f.caps }
@@ -686,6 +690,15 @@ func (f *fakeBackend) Typing(context.Context, *model.Chat, bool) {}
 func (f *fakeBackend) Press(_ context.Context, c *model.Chat, id int, b model.Button) {
 	f.presses = append(f.presses, b)
 	f.pressOn = append(f.pressOn, fmt.Sprintf("%s:%d", c.Title, id))
+}
+
+func (f *fakeBackend) Vote(_ context.Context, c *model.Chat, id int, optionIDs []string) {
+	f.votes = append(f.votes, optionIDs)
+	f.voteOn = append(f.voteOn, fmt.Sprintf("%s:%d", c.Title, id))
+}
+
+func (f *fakeBackend) SendPoll(_ context.Context, _ *model.Chat, p model.PollSpec, _ int64) {
+	f.polls = append(f.polls, p)
 }
 
 // net routes by the Net of the chat; nil for a nil chat, one not stamped, or

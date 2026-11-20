@@ -21,7 +21,7 @@ var aliases = map[string]string{
 	"de":     "debug", // /de was /debug before /demo
 }
 
-var commandNames = []string{"/window", "/close", "/query", "/join", "/new", "/msg", "/me", "/shrug", "/away", "/chats", "/networks", "/hooks", "/net", "/fold", "/mute", "/unmute", "/history",
+var commandNames = []string{"/window", "/close", "/query", "/join", "/new", "/msg", "/me", "/shrug", "/poll", "/away", "/chats", "/networks", "/hooks", "/net", "/fold", "/mute", "/unmute", "/history",
 	"/search", "/whois", "/rename", "/unrename", "/note", "/unnote", "/alias", "/unalias", "/open", "/view", "/send", "/theme", "/demo", "/set", "/clear", "/log", "/debug", "/emoji", "/gif", "/sticker", "/media", "/files", "/help", "/quit"}
 
 // cmdNames : the commands valid now. general resolve first by prefix, then
@@ -158,6 +158,8 @@ func (u *UI) command(name string, args []string, text string) {
 		u.sendMe(u.sendWin(), text)
 	case "shrug":
 		u.sendSegs(u.sendWin(), func(string) []model.Seg { return shrugSegs(text) }, nil)
+	case "poll":
+		u.pollCmd(w, text)
 	case "away":
 		nets := u.netNames()
 		if u.netFilter != "" {

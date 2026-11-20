@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"time"
 
@@ -188,7 +189,7 @@ func (u *UI) openButtons(w *Window, it *Item) {
 			es = append(es, menuEntry{label: label, key: fmt.Sprintf("btn:%d:%d", r, c)})
 		}
 	}
-	x, y := u.btnAnchor(it)
+	x, y := u.actAnchor(it, render.KeyButton, render.KeyMoreButtons)
 	u.menu = &ctxMenu{item: it, win: w, btns: rows, entries: es, x: x, y: y}
 }
 
@@ -201,21 +202,26 @@ func (u *UI) menuButton(m *ctxMenu, key string) {
 	u.pressButton(m.item, &m.btns[r][c])
 }
 
-// btnAnchor : where the list of buttons opens — the first button line of
-// it in the last frame, else the top left of the messages.
-func (u *UI) btnAnchor(it *Item) (x, y int) {
+// actAnchor : where a list of the message of it opens (buttons, poll) — the
+// first action of one of keys it has in the last frame, else its first
+// line there, else the top left of the messages.
+func (u *UI) actAnchor(it *Item, keys ...rune) (x, y int) {
 	x0, _ := u.layout()
+	first := -1
 	for row, r := range u.hits {
 		if r.item != it {
 			continue
 		}
+		if first < 0 {
+			first = row
+		}
 		for _, a := range r.acts {
-			if a.Key == render.KeyButton || a.Key == render.KeyMoreButtons {
+			if slices.Contains(keys, a.Key) {
 				return x0 + a.Col0, row
 			}
 		}
 	}
-	return x0, 0
+	return x0, max(first, 0)
 }
 
 // btnTip : the hover popup of a button, known with no request — where a link

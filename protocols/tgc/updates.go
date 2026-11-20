@@ -160,6 +160,14 @@ func (c *Client) registerHandlers(d tg.UpdateDispatcher) {
 			return nil
 		})
 	})
+	d.OnMessagePoll(func(_ context.Context, _ tg.Entities, u *tg.UpdateMessagePoll) error {
+		return c.safe("OnMessagePoll", func() error {
+			if ev, ok := c.pollUpdate(u); ok {
+				c.Post(ev)
+			}
+			return nil
+		})
+	})
 }
 
 // composing : the actions that mean "is writing something" (text, a voice

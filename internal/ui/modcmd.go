@@ -13,6 +13,12 @@ import (
 // module where a network of it is meant.
 func (u *UI) commandNames() cmdNames {
 	n := cmdNames{general: slices.Clone(commandNames), module: map[string]bool{}}
+	// /poll only where a poll can be created: elsewhere it neither completes
+	// nor takes a prefix (/p stays /part in an IRC room); typed whole, it
+	// still says why it cannot (pollCmd).
+	if !u.canPoll(u.inputChat(u.view())) {
+		n.general = slices.DeleteFunc(n.general, func(s string) bool { return s == "/poll" })
+	}
 	win := u.win(u.view())
 	for _, m := range u.mods {
 		inCtx := host{u}.ContextNet(win, m.Name()) != ""

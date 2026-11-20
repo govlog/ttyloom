@@ -471,6 +471,26 @@ func TestSelActs(t *testing.T) {
 	if got := keys(SelActs(m, false, false, caps)); got != "pfrnciov" {
 		t.Fatalf("message of a bot, buttons not allowed: %q", got)
 	}
+	// A poll: x votes before my vote and takes it back after, never in a
+	// quiz answered (final), in a closed poll, or on a network with no vote.
+	poll := func(p model.Poll, caps model.Caps) string {
+		return keys(SelActs(&model.Msg{ID: 1, Poll: &p}, false, false, caps))
+	}
+	open := []model.PollOption{{ID: "MA==", Text: "a"}, {ID: "MQ==", Text: "b"}}
+	voted := []model.PollOption{{ID: "MA==", Text: "a", Votes: 1, Mine: true}, {ID: "MQ==", Text: "b"}}
+	caps = model.AllCaps()
+	caps.Polls = false
+	for _, c := range []struct{ name, got, want string }{
+		{"open poll", poll(model.Poll{Options: open}, model.AllCaps()), "xpfrnci"},
+		{"my vote, to take back", poll(model.Poll{Options: voted, Results: true}, model.AllCaps()), "xpfrnci"},
+		{"quiz answered", poll(model.Poll{Options: voted, Results: true, Quiz: true}, model.AllCaps()), "pfrnci"},
+		{"closed poll", poll(model.Poll{Options: open, Closed: true}, model.AllCaps()), "pfrnci"},
+		{"network with no vote", poll(model.Poll{Options: open}, caps), "pfrnci"},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, c.got, c.want)
+		}
+	}
 }
 
 func TestTicks(t *testing.T) {
@@ -1223,5 +1243,258 @@ func TestEchoNoButtons(t *testing.T) {
 		if len(l.Actions) > 0 {
 			t.Fatalf("echo: actions %+v", l.Actions)
 		}
+	}
+}
+
+// An open poll before my vote: its question, a box per option and the
+// total, at the indent of the text. Each option line is the click zone of
+// its rank; only the question is text a drag copies.
+func TestPollBeforeVote(t *testing.T) {
+	m := &model.Msg{ID: 1, From: "alice", FromID: 9, Poll: &model.Poll{Question: "Pizza ce soir ?", Total: 3,
+		Options: []model.PollOption{{ID: "MA==", Text: "Oui"}, {ID: "MQ==", Text: "Non"}}}}
+	lines := Message(m, Opts{Width: 60, Theme: theme.Terminal(), Images: "off"})
+	pad := strings.Repeat(" ", Width("<alice> "))
+	want := "<alice> 📊 Pizza ce soir ?\n" + pad + "( ) Oui\n" + pad + "( ) Non\n" + pad + "3 votes"
+	if got := strings.Join(texts(lines), "\n"); got != want {
+		t.Fatalf("poll:\n%s\nwant:\n%s", got, want)
+	}
+	wantActs := []string{"", "0=( ) Oui", "1=( ) Non", ""} // rank of the option = its columns
+	for i, l := range lines {
+		if l.Text != (i == 0) {
+			t.Errorf("line %d: Text %v, want it on the question alone", i, l.Text)
+		}
+		var acts []string
+		for _, a := range l.Actions {
+			if a.Key != KeyVote {
+				t.Errorf("line %d: key %q, want KeyVote", i, a.Key)
+			}
+			acts = append(acts, fmt.Sprintf("%d=%s", a.Opt, colText(LineText(l), a.Col0, a.Col1)))
+		}
+		if got := strings.Join(acts, " "); got != wantActs[i] {
+			t.Errorf("line %d: actions %q, want %q", i, got, wantActs[i])
+		}
+	}
+}
+
+// Once I voted, an option shows its bar of 10 cells, its count and its
+// share, the columns lined up, ✓ on my choice; nothing is clickable any
+// more.
+func TestPollAfterVote(t *testing.T) {
+	p := &model.Poll{Question: "Pizza ce soir ?", Total: 10, Results: true,
+		Options: []model.PollOption{{Text: "Oui", Votes: 7, Mine: true}, {Text: "Non, merci", Votes: 3}}}
+	lines := PollLines(p, 50, theme.Terminal(), nil)
+	want := "📊 Pizza ce soir ?\n" +
+		"▓▓▓▓▓▓▓░░░ Oui         7  70 % ✓\n" +
+		"▓▓▓░░░░░░░ Non, merci  3  30 %\n" +
+		"10 votes"
+	if got := strings.Join(texts(lines), "\n"); got != want {
+		t.Fatalf("poll:\n%s\nwant:\n%s", got, want)
+	}
+	for i, l := range lines {
+		if len(l.Actions) > 0 {
+			t.Errorf("line %d: actions %+v after my vote", i, l.Actions)
+		}
+	}
+}
+
+// The share of an option, bar and percentage, is rounded. A count above
+// the total fills the bar and never more, a negative one leaves it empty:
+// what the network sends never panics.
+func TestPollShares(t *testing.T) {
+	p := &model.Poll{Question: "?", Total: 3, Results: true, Options: []model.PollOption{
+		{Text: "a", Votes: 2}, {Text: "b", Votes: 1}, {Text: "c", Votes: 5}, {Text: "d", Votes: -1}}}
+	lines := PollLines(p, 40, theme.Terminal(), nil)
+	if len(lines) != 6 {
+		t.Fatalf("lines: %q", texts(lines))
+	}
+	for i, w := range []struct{ bar, pct string }{
+		{"▓▓▓▓▓▓▓░░░", " 67 %"}, {"▓▓▓░░░░░░░", " 33 %"}, {"▓▓▓▓▓▓▓▓▓▓", " 100 %"}, {"░░░░░░░░░░", " 0 %"},
+	} {
+		if got := LineText(lines[i+1]); !strings.HasPrefix(got, w.bar+" ") || !strings.HasSuffix(got, w.pct) {
+			t.Errorf("option %d: %q, want %q … %q", i, got, w.bar, w.pct)
+		}
+	}
+}
+
+// Review Focus 4: a poll closed with no voter, which I did not vote in,
+// draws its bars empty and 0 % everywhere (no division by zero) and says
+// it is closed. Nothing is clickable.
+func TestPollZeroVotesClosed(t *testing.T) {
+	p := &model.Poll{Question: "Pizza ce soir ?", Closed: true,
+		Options: []model.PollOption{{Text: "Oui"}, {Text: "Non"}}}
+	lines := PollLines(p, 40, theme.Terminal(), nil)
+	got := texts(lines)
+	if len(got) != 4 {
+		t.Fatalf("lines: %q", got)
+	}
+	for i, l := range got[1:3] {
+		if !strings.HasPrefix(l, "░░░░░░░░░░ ") || !strings.HasSuffix(l, " 0 %") {
+			t.Errorf("option %d: %q, want an empty bar and 0 %%", i, l)
+		}
+	}
+	if got[3] != "0 vote · clos" {
+		t.Errorf("total: %q", got[3])
+	}
+	for i, l := range lines {
+		if len(l.Actions) > 0 {
+			t.Errorf("line %d: actions %+v on a closed poll", i, l.Actions)
+		}
+	}
+}
+
+// The boxes I checked and did not send yet (Opts.Checked): [x] in a
+// multiple choice, whose "[ Voter ]" line sends them; a slice shorter than
+// the options leaves the rest unchecked. With no box checked there is no
+// "[ Voter ]" line, nor ever in a single choice, which votes on the click:
+// its box checked is (•).
+func TestPollMultiChecked(t *testing.T) {
+	m := &model.Msg{ID: 1, From: "alice", FromID: 9, Poll: &model.Poll{Question: "Garnitures ?", Total: 2, Multi: true,
+		Options: []model.PollOption{{Text: "Olives"}, {Text: "Anchois"}, {Text: "Câpres"}}}}
+	checked := []bool{false, true}
+	o := Opts{Width: 60, Theme: theme.Terminal(), Images: "off", Checked: func(*model.Msg) []bool { return checked }}
+	pad := strings.Repeat(" ", Width("<alice> "))
+	lines := Message(m, o)
+	want := "<alice> 📊 Garnitures ? (choix multiple)\n" + pad + "[ ] Olives\n" + pad + "[x] Anchois\n" + pad + "[ ] Câpres\n" +
+		pad + "[ Voter ]\n" + pad + "2 votes"
+	if got := strings.Join(texts(lines), "\n"); got != want {
+		t.Fatalf("multiple choice:\n%s\nwant:\n%s", got, want)
+	}
+	if send := lines[4]; send.Text || len(send.Actions) != 1 || send.Actions[0].Key != KeyVoteSend ||
+		colText(LineText(send), send.Actions[0].Col0, send.Actions[0].Col1) != "[ Voter ]" {
+		t.Errorf("send line: Text %v, actions %+v", send.Text, send.Actions)
+	}
+	checked = nil
+	if got := strings.Join(texts(Message(m, o)), "\n"); strings.Contains(got, "Voter") {
+		t.Errorf("nothing checked:\n%s", got)
+	}
+	m.Poll.Multi, checked = false, []bool{false, true}
+	want = "<alice> 📊 Garnitures ?\n" + pad + "( ) Olives\n" + pad + "(•) Anchois\n" + pad + "( ) Câpres\n" + pad + "2 votes"
+	if got := strings.Join(texts(Message(m, o)), "\n"); got != want {
+		t.Errorf("single choice:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// A closed quiz draws its right answer in Accent, mine or not, and my wrong
+// choice in Error, the other options plain, and its solution, dim, as its
+// last line.
+func TestPollQuizStyles(t *testing.T) {
+	th := theme.Terminal()
+	p := &model.Poll{Question: "Capitale de l'Australie ?", Total: 10, Quiz: true, Closed: true, Results: true,
+		Solution: "Canberra, depuis 1913.", Options: []model.PollOption{
+			{Text: "Sydney", Votes: 4, Mine: true}, {Text: "Canberra", Votes: 5, Correct: true}, {Text: "Perth", Votes: 1}}}
+	lines := PollLines(p, 50, th, nil)
+	if len(lines) != 6 || LineText(lines[0]) != "📊 Capitale de l'Australie ? (quiz)" {
+		t.Fatalf("lines: %q", texts(lines))
+	}
+	for _, c := range []struct {
+		line int
+		want theme.Style
+		what string
+	}{
+		{1, th.Style(theme.Error), "my wrong choice"},
+		{2, th.Style(theme.Accent), "the right answer"},
+		{3, theme.Style{}, "another option"},
+		{5, th.Style(theme.Dim), "the solution"},
+	} {
+		for _, sp := range lines[c.line].Spans {
+			if sp.Style != c.want {
+				t.Errorf("%s: span %q in %+v, want %+v", c.what, sp.Text, sp.Style, c.want)
+			}
+		}
+	}
+	if got := LineText(lines[5]); got != "Canberra, depuis 1913." {
+		t.Errorf("solution: %q", got)
+	}
+	p.Options[0].Mine, p.Options[1].Mine = false, true // my answer is the right one
+	lines = PollLines(p, 50, th, nil)
+	for i, want := range []theme.Style{{}, th.Style(theme.Accent)} {
+		if sp := lines[i+1].Spans; len(sp) != 1 || sp[0].Style != want {
+			t.Errorf("right answer mine, option %d: %+v, want %+v", i, sp, want)
+		}
+	}
+}
+
+// A deleted poll stays hidden behind the marker until it is revealed.
+func TestPollDeleted(t *testing.T) {
+	m := &model.Msg{ID: 1, From: "alice", FromID: 9, Deleted: true,
+		Poll: &model.Poll{Question: "Pizza ?", Options: []model.PollOption{{Text: "Oui"}, {Text: "Non"}}}}
+	o := Opts{Width: 40, Theme: theme.Terminal(), Images: "off"}
+	if got := texts(Message(m, o)); len(got) != 1 || got[0] != "<alice> "+i18n.T("msg_deleted") {
+		t.Fatalf("hidden: %q", got)
+	}
+	o.Reveal = true
+	if got := strings.Join(texts(Message(m, o)), "\n"); !strings.Contains(got, "📊 Pizza ?") {
+		t.Fatalf("revealed:\n%s", got)
+	}
+}
+
+// Texts of the network (question, options, solution) lose their control
+// characters; an option never wraps, cut by "…" to fit its line, before
+// the vote as after.
+func TestPollCleaned(t *testing.T) {
+	opts := []model.PollOption{{Text: "x\x1b]8;;https://evil.example\x07y", Votes: 1}, {Text: strings.Repeat("très long ", 10), Votes: 1}}
+	for _, c := range []struct {
+		closed bool
+		lines  int // question, options, total, and the solution once closed
+	}{{false, 4}, {true, 5}} {
+		p := &model.Poll{Question: "Quoi\x1b[31m ?", Total: 2, Quiz: true, Closed: c.closed, Results: c.closed,
+			Solution: "parce que\x1b[0m", Options: opts}
+		lines := PollLines(p, 30, theme.Terminal(), nil)
+		if len(lines) != c.lines {
+			t.Fatalf("closed %v: lines %q", c.closed, texts(lines))
+		}
+		for i, l := range lines {
+			if text := LineText(l); strings.ContainsAny(text, "\x1b\x07") || Width(text) > 30 {
+				t.Errorf("closed %v, line %d: %q (%d cells)", c.closed, i, text, Width(text))
+			}
+		}
+		if text := LineText(lines[2]); !strings.Contains(text, "très long") || !strings.Contains(text, "…") {
+			t.Errorf("closed %v: long option %q, want it cut by …", c.closed, text)
+		}
+	}
+}
+
+// The poll comes after the text of its message and before its reactions.
+func TestPollPlacement(t *testing.T) {
+	m := &model.Msg{ID: 1, From: "alice", FromID: 9, Text: "Ce soir :",
+		Poll:      &model.Poll{Question: "Pizza ?", Total: 1, Options: []model.PollOption{{Text: "Oui"}, {Text: "Non"}}},
+		Reactions: []model.Reaction{{Emoji: "👍", Count: 1}}}
+	got := texts(Message(m, Opts{Width: 60, Theme: theme.Terminal(), Images: "off"}))
+	at := func(s string) int {
+		for i, l := range got {
+			if strings.Contains(l, s) {
+				return i
+			}
+		}
+		return -1
+	}
+	if text, question, total, react := at("Ce soir :"), at("📊 Pizza ?"), at("1 vote"), at("👍 1"); text < 0 || text >= question || total >= react {
+		t.Fatalf("order: %q", got)
+	}
+}
+
+// An echo transcript (/q, /msg) draws the poll, but nothing there votes:
+// no click zone, no box checked, no "[ Voter ]" line.
+func TestEchoPollNoActions(t *testing.T) {
+	m := &model.Msg{ID: 1, From: "alice", FromID: 9, Poll: &model.Poll{Question: "Garnitures ?", Multi: true,
+		Options: []model.PollOption{{Text: "Olives"}, {Text: "Anchois"}}}}
+	o := Opts{Width: 60, Theme: theme.Terminal(), Images: "off", Checked: func(*model.Msg) []bool { return []bool{true, true} }}
+	acts := func(ls []Line) (n int) {
+		for _, l := range ls {
+			n += len(l.Actions)
+		}
+		return n
+	}
+	if n := acts(Message(m, o)); n == 0 {
+		t.Fatal("message: no click zone on its poll")
+	}
+	ls := Echo(m, o)
+	pad := strings.Repeat(" ", Width("*alice* "))
+	want := "*alice* 📊 Garnitures ? (choix multiple)\n" + pad + "[ ] Olives\n" + pad + "[ ] Anchois\n" + pad + "0 vote"
+	if got := strings.Join(texts(ls), "\n"); got != want {
+		t.Fatalf("echo:\n%s\nwant:\n%s", got, want)
+	}
+	if n := acts(ls); n != 0 {
+		t.Fatalf("echo: %d click zones", n)
 	}
 }

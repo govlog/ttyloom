@@ -168,6 +168,7 @@ type UI struct {
 	flashErr    bool                    // flashMsg in the error colour (a failed press)
 	flashURL    string                  // link of flashMsg (a bot's answer): the terminal opens it on a click, never ttyloom
 	pressing    map[pressKey]time.Time  // bot buttons waiting for their answer, since (buttons.go)
+	checks      map[msgKey][]bool       // boxes of a multiple-choice poll checked and not sent yet, by rank (poll.go)
 	pager       *pager                  // page waiting to be shown, only one at a time
 	pasteAsk    string                  // multiline paste waiting for a decision (e/c/a)
 	pasteAt     time.Time               // when pasteAsk opened (typedAhead)
@@ -1088,7 +1089,7 @@ func (u *UI) opts() render.Opts {
 		CellW: cellW, CellH: cellH, MaxImgCols: maxCols, MaxImgRows: maxRows, Self: u.selfID,
 		Avatars: u.avatarsOn(), ShowChat: v == u.agg, ReadOutbox: u.readOutboxOf, ReadInbox: u.readInboxOf,
 		ImagesHover: u.cfg.ImagesHover, Video: u.cfg.Video, ChatKind: u.chatKindOf,
-		Alias: u.aliasOf, Redline: u.cfg.Redline, Caps: u.capsOf, Pressed: u.pressedBtn}
+		Alias: u.aliasOf, Redline: u.cfg.Redline, Caps: u.capsOf, Pressed: u.pressedBtn, Checked: u.checked}
 	o.Selected = u.selMsg(v) // every view draws the shown window
 	// The hover counts only for the shown window: after a window change at the
 	// keyboard, the item pointed at is no longer its own (the aggregate shares
@@ -1480,6 +1481,8 @@ func (u *UI) event(ev model.Event) {
 		u.reactFailed(u.evKey(e.ChatID), e)
 	case model.EvAnswer:
 		u.answer(e)
+	case model.EvPoll:
+		u.pollUpdate(e)
 	case model.EvInfo:
 		u.info(e)
 	case model.EvWho:

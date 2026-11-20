@@ -160,6 +160,20 @@ type Presser interface {
 	Press(ctx context.Context, chat *Chat, id int, b Button)
 }
 
+// Voter : a backend that votes in polls. Vote sends my answer to the poll of
+// message id: the PollOption.ID of each option chosen, none to take my vote
+// back. The new state comes back through EvPoll, a refusal through an
+// EvAnswer with Err.
+type Voter interface {
+	Vote(ctx context.Context, chat *Chat, id int, optionIDs []string)
+}
+
+// PollSender : a backend that creates polls (/poll). EvSent back like a text
+// send.
+type PollSender interface {
+	SendPoll(ctx context.Context, chat *Chat, p PollSpec, tmpID int64)
+}
+
 // AllCaps : every capability on — Telegram, and the tests that draw a message
 // with nothing gated off.
 func AllCaps() Caps {

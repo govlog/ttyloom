@@ -329,6 +329,10 @@ func (u *UI) menuDo(m *ctxMenu, key string) {
 		u.menuButton(m, key)
 		return
 	}
+	if strings.HasPrefix(key, "poll:") { // the poll of a message (palette x)
+		u.menuPoll(m, key)
+		return
+	}
 	if m.item != nil { // message: the entry is the key of the selection
 		u.setSel(m.win, m.item)
 		u.selKey(m.win, []rune(key)[0])

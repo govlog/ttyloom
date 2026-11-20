@@ -49,7 +49,7 @@ func TestNetModule(t *testing.T) {
 }
 
 // Summary : the service line wins (it has no text of its own), then the text,
-// then the label of a media with no caption.
+// then the label of a media with no caption, then the question of a poll.
 func TestMsgSummary(t *testing.T) {
 	media := &Media{Label: "[photo]"}
 	for _, c := range []struct {
@@ -59,6 +59,7 @@ func TestMsgSummary(t *testing.T) {
 		{Msg{Service: "alice joined", Text: "x", Media: media}, "alice joined"},
 		{Msg{Text: "look", Media: media}, "look"},
 		{Msg{Media: media}, "[photo]"},
+		{Msg{Poll: &Poll{Question: "Pizza ?"}}, "📊 Pizza ?"},
 		{Msg{}, ""},
 	} {
 		if got := c.m.Summary(); got != c.want {
