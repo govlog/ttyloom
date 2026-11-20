@@ -77,6 +77,7 @@ var helpTopics = []topic{
 	{"s", "help_key_s", "messages"},
 	{"c", "help_key_c", "messages"},
 	{"g", "help_key_g", "messages"},
+	{"b", "help_key_b", "messages"},
 	{"Esc", "help_esc", "messages"},
 
 	// Media

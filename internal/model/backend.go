@@ -106,6 +106,9 @@ type Caps struct {
 	StickerSearch bool
 	Forward       bool // forwarding a message to a chat of the same network (Forwarder)
 	Pin           bool // pinning a message of a chat (menu entry, key "n", banner)
+	Buttons       bool // pressing the buttons of a bot (Presser)
+	Polls         bool // voting in a poll
+	PollCreate    bool // creating a poll (/poll)
 	// History : the server keeps the history, the disk cache is a copy of it.
 	// Off (IRC), the cache is the only copy: the UI never drops or replaces
 	// it as a side effect — account change, chat gone, older cache format.
@@ -150,11 +153,19 @@ type MediaSearcher interface {
 	SearchMedia(ctx context.Context, chat *Chat, f MediaFilter, before int)
 }
 
+// Presser : a backend that presses the buttons of a bot. Press sends b
+// itself (its Data), never its place in the grid: a bot that edited its
+// message meanwhile would shift the grid. EvAnswer back.
+type Presser interface {
+	Press(ctx context.Context, chat *Chat, id int, b Button)
+}
+
 // AllCaps : every capability on — Telegram, and the tests that draw a message
 // with nothing gated off.
 func AllCaps() Caps {
 	return Caps{ReadReceipts: true, Reactions: true, Edit: true, Delete: true, Whois: true, Search: true,
-		GlobalSearch: true, Contacts: true, Resolve: true, Sync: true, Leave: true, Block: true, Gifs: true, Stickers: true, StickerSearch: true, History: true, Forward: true, Pin: true}
+		GlobalSearch: true, Contacts: true, Resolve: true, Sync: true, Leave: true, Block: true, Gifs: true, Stickers: true, StickerSearch: true, History: true, Forward: true, Pin: true,
+		Buttons: true, Polls: true, PollCreate: true}
 }
 
 // Poster : how a backend talks to the UI — the event channel, a blocking and

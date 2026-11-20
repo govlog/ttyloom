@@ -1070,7 +1070,19 @@ func (u *UI) drawStatus(b *strings.Builder, row, x0, cols int) {
 		end(false)
 	}
 	if u.flashMsg != "" { // last of the left part: temporary, so it moves nothing
-		add(" ["+u.flashMsg+"]", acc)
+		fs := acc
+		if u.flashErr {
+			fs = errS
+		}
+		if u.flashURL == "" {
+			add(" ["+u.flashMsg+"]", fs)
+		} else { // flashMsg ends with it: the terminal may open it on a click, ttyloom never does
+			link := fs
+			link.URL = u.flashURL // the address alone: a text of the bot before it could name another site
+			add(" ["+strings.TrimSuffix(u.flashMsg, u.flashURL), fs)
+			add(u.flashURL, link)
+			add("]", fs)
+		}
 		end(false)
 	}
 	spans, kept := joinSegs(segs), segs

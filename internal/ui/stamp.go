@@ -59,6 +59,9 @@ func stamp(net string, ev model.Event) model.Event {
 	case model.EvWho:
 		e.Text = render.CleanLine(e.Text)
 		return e
+	case model.EvAnswer: // the URL stays raw: render.SafeURL judges it as it came
+		e.Text, e.Err = render.CleanLine(e.Text), render.CleanLine(e.Err)
+		return e
 	case model.EvAuthPrompt:
 		e.Question = render.CleanLine(e.Question)
 		return e

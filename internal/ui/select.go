@@ -101,6 +101,8 @@ func (u *UI) selKey(w *Window, r rune) bool {
 		u.jumpTo(u.chatOf(m), m.ID) // search result: join the chat
 	case r == 'g' && m.Reply != nil && m.Reply.ID != 0:
 		u.jumpTo(u.chatOf(m), m.Reply.ID)
+	case r == 'b' && act && len(m.Buttons) > 0 && u.capsOf(m).Buttons:
+		u.openButtons(w, it)
 	default:
 		u.setSel(w, nil) // any other key: the input takes the lead back
 		return false
@@ -123,6 +125,10 @@ func (u *UI) actClick(w *Window, it *Item, a render.Action) {
 	case a.Key == render.KeyView: // label of a map: the preview, whatever the mode
 		if it != nil && it.Msg != nil {
 			u.viewMsg(it.Msg)
+		}
+	case a.Key == render.KeyButton: // a button of a bot: the one drawn there
+		if it != nil && it.Msg != nil && a.Btn != nil {
+			u.pressButton(it, a.Btn)
 		}
 	case it != nil:
 		u.setSel(w, it) // the palette acts on the message clicked

@@ -1,0 +1,135 @@
+package tgc
+
+import (
+	"context"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gotd/td/bin"
+	"github.com/gotd/td/tg"
+	"github.com/gotd/td/tgerr"
+
+	"github.com/govlog/ttyloom/internal/i18n"
+	"github.com/govlog/ttyloom/internal/model"
+)
+
+var _ model.Presser = (*Client)(nil) // Caps.Buttons is on: the UI finds the method by assertion
+
+// snooze : the button of these tests, a callback under message 42 of the
+// private chat with a bot.
+var snooze = model.Button{Label: "⏰ In 30 min", Kind: model.BtnCallback, Data: []byte("snooze:1234")}
+
+// botChat : the private chat with the bot of these tests.
+func botChat() *model.Chat {
+	return &model.Chat{ID: 7, Kind: model.ChatUser, Bot: true, Peer: &tg.InputPeerUser{UserID: 7, AccessHash: 99}}
+}
+
+// TestPressAnswer : a callback button sends its data back to the bot, for the
+// message it sits under; the toast of the bot comes back for that message.
+func TestPressAnswer(t *testing.T) {
+	ev := make(chan model.Event, 1)
+	inv := &fakeInvoker{answer: func(bin.Encoder) (any, error) {
+		return &tg.MessagesBotCallbackAnswer{Message: "Snoozed for 30 min"}, nil
+	}}
+	chat := botChat()
+	fakeClient(inv, ev).Press(context.Background(), chat, 42, snooze)
+	if e := next(t, ev); e != (model.EvAnswer{ChatID: 7, ID: 42, Text: "Snoozed for 30 min"}) {
+		t.Fatalf("answer: %+v, want the toast of the bot on message 42", e)
+	}
+	if len(inv.calls) != 1 {
+		t.Fatalf("%d requests, want one", len(inv.calls))
+	}
+	req, ok := inv.calls[0].(*tg.MessagesGetBotCallbackAnswerRequest)
+	if !ok || !reflect.DeepEqual(req.Peer, chat.Peer) || req.MsgID != 42 || string(req.Data) != "snooze:1234" {
+		t.Fatalf("request: %+v, want the data of the button, for message 42 of the chat", inv.calls[0])
+	}
+}
+
+// TestPressAlertAndURL : an alert the bot wants acknowledged and the link it
+// gives come back as they are.
+func TestPressAlertAndURL(t *testing.T) {
+	ev := make(chan model.Event, 1)
+	inv := &fakeInvoker{answer: func(bin.Encoder) (any, error) {
+		return &tg.MessagesBotCallbackAnswer{Alert: true, HasURL: true, Message: "Non autorisé", URL: "https://t.me/x"}, nil
+	}}
+	fakeClient(inv, ev).Press(context.Background(), botChat(), 42, snooze)
+	if e := next(t, ev); e != (model.EvAnswer{ChatID: 7, ID: 42, Text: "Non autorisé", Alert: true, URL: "https://t.me/x"}) {
+		t.Fatalf("answer: %+v, want the alert and the link of the bot", e)
+	}
+}
+
+// TestPressTimeoutSilent : a bot that does not answer in time is no error to
+// show (it has often edited its message already). The empty answer frees the
+// button.
+func TestPressTimeoutSilent(t *testing.T) {
+	ev := make(chan model.Event, 1)
+	inv := &fakeInvoker{answer: func(bin.Encoder) (any, error) { return nil, tgerr.New(400, "BOT_RESPONSE_TIMEOUT") }}
+	fakeClient(inv, ev).Press(context.Background(), botChat(), 42, snooze)
+	if e := next(t, ev); e != (model.EvAnswer{ChatID: 7, ID: 42}) {
+		t.Fatalf("timeout: %+v, want an empty answer: the button free, nothing shown", e)
+	}
+}
+
+// TestPressError : any other refusal of the server comes back with its reason.
+func TestPressError(t *testing.T) {
+	ev := make(chan model.Event, 1)
+	inv := &fakeInvoker{answer: func(bin.Encoder) (any, error) { return nil, tgerr.New(400, "MESSAGE_ID_INVALID") }}
+	fakeClient(inv, ev).Press(context.Background(), botChat(), 42, snooze)
+	if e, ok := next(t, ev).(model.EvAnswer); !ok || e.ChatID != 7 || e.ID != 42 || !strings.Contains(e.Err, "MESSAGE_ID_INVALID") {
+		t.Fatalf("error: %+v, want the reason of the server in Err, for message 42", e)
+	}
+}
+
+// TestPressOtherKinds : only a callback goes to the bot. The UI handles the
+// other kinds itself: no request, no answer.
+func TestPressOtherKinds(t *testing.T) {
+	ev := make(chan model.Event, 8)
+	c := fakeClient(&fakeInvoker{}, ev) // no answer set: a request would come back as an error
+	for _, k := range []model.ButtonKind{model.BtnOff, model.BtnURL, model.BtnCopy, model.BtnProfile, model.BtnText} {
+		c.Press(context.Background(), botChat(), 42, model.Button{Label: "x", Kind: k, URL: "https://x.y", Data: []byte("x")})
+	}
+	select {
+	case e := <-ev:
+		t.Fatalf("%+v: only a callback button goes to the bot", e)
+	case <-time.After(100 * time.Millisecond):
+	}
+}
+
+// TestPressPanic : a panic in the press still answers, with an error: the
+// button never stays pressed.
+func TestPressPanic(t *testing.T) {
+	ev := make(chan model.Event, 4) // the two log lines of Guard come first
+	inv := &fakeInvoker{answer: func(bin.Encoder) (any, error) { panic("boom") }}
+	fakeClient(inv, ev).Press(context.Background(), botChat(), 42, snooze)
+	if e := answerOf(t, ev); e.ChatID != 7 || e.ID != 42 || e.Err == "" {
+		t.Fatalf("panic: %+v, want an error answer for message 42", e)
+	}
+}
+
+// TestPressFloodWait : a FLOOD_WAIT on a press opens the breaker: the lookups
+// after it wait, with no request.
+func TestPressFloodWait(t *testing.T) {
+	ev := make(chan model.Event, 4)
+	inv := &fakeInvoker{answer: func(bin.Encoder) (any, error) { return nil, tgerr.New(420, "FLOOD_WAIT_30") }}
+	c := fakeClient(inv, ev)
+	chat := botChat()
+	c.Press(context.Background(), chat, 42, snooze)
+	answerOf(t, ev)
+	c.Search(context.Background(), chat, "x", 10)
+	e := next(t, ev)
+	if s, ok := e.(model.EvSearch); !ok || s.Err != i18n.T("flood_wait_active") || len(inv.calls) != 1 {
+		t.Fatalf("lookup after the FLOOD_WAIT of a press: %+v, %d requests; want it held, with no request", e, len(inv.calls))
+	}
+}
+
+// answerOf : the EvAnswer of a press, past the log lines posted before it.
+func answerOf(t *testing.T, ev <-chan model.Event) model.EvAnswer {
+	t.Helper()
+	for {
+		if e, ok := next(t, ev).(model.EvAnswer); ok {
+			return e
+		}
+	}
+}

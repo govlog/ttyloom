@@ -47,6 +47,8 @@ type Chat struct {
 	// (a megagroup keeps Kind ChatGroup). Its message ids never show up in a
 	// global delete update.
 	Channel bool
+	// Bot : the private chat is with a bot (its menu of commands).
+	Bot bool
 	// Undeletable : the network cannot delete this chat (a Discord guild
 	// channel); the menu does not offer it.
 	Undeletable bool
@@ -189,6 +191,37 @@ type Reaction struct {
 	Mine  bool
 }
 
+// ButtonKind : what pressing a Button does. A new kind goes at the end of the
+// list: the cache keeps Kind as an integer.
+type ButtonKind int
+
+const (
+	BtnOff      ButtonKind = iota // an action ttyloom does not handle: drawn, a press only says so
+	BtnCallback                   // Data goes back to the bot (Presser)
+	BtnURL                        // opens URL
+	BtnCopy                       // copies Data, a text
+	BtnProfile                    // opens the private chat of a user: Data holds its id, in decimal
+	BtnText                       // bot keyboard: sends Label as a message
+)
+
+// Button : one button of a bot, under a message (Msg.Buttons) or on its
+// keyboard (Keyboard.Rows). Label is the raw text of the network: the UI
+// cleans it. URL and Data serve the Kind.
+type Button struct {
+	Label string
+	Kind  ButtonKind
+	URL   string
+	Data  []byte
+}
+
+// Keyboard : the keyboard a bot sends with a message, a panel of buttons
+// above the input line of the chat. SingleUse : hidden after one press.
+// Hide : the bot takes its keyboard back (no Rows).
+type Keyboard struct {
+	Rows            [][]Button
+	SingleUse, Hide bool
+}
+
 type SpanKind int
 
 const (
@@ -268,7 +301,13 @@ type Msg struct {
 	// server data; a live change comes through EvPinned.
 	Pinned    bool
 	Reactions []Reaction
-	Service   string // service message ("alice joined"); Text is ignored
+	// Buttons : rows of bot buttons under the message. Keyboard : the bot
+	// keyboard the message carries, nil with none. ForceReply : the bot asks
+	// for a reply to the message.
+	Buttons    [][]Button
+	Keyboard   *Keyboard
+	ForceReply bool
+	Service    string // service message ("alice joined"); Text is ignored
 	// Notice : a message no program answers (IRC NOTICE): it fires no hook.
 	Notice bool
 	// Mentioned : the network counts the message as an unread mention of me
@@ -532,6 +571,19 @@ type EvReactionFailed struct {
 	ID     int
 	Emoji  string
 	Reason string
+}
+
+// EvAnswer : the answer to a bot button pressed (Presser) on message ID.
+// Text : what the bot says, Alert true when it wants it acknowledged. URL : a
+// link the bot gives, shown and never opened by itself. Err : the press
+// failed. All empty: no answer, the button is free again.
+type EvAnswer struct {
+	ChatID int64
+	ID     int
+	Text   string
+	Alert  bool
+	URL    string
+	Err    string
 }
 type EvInfo struct {
 	ChatID int64

@@ -315,7 +315,8 @@ Bots cannot list dialogs or load account history: Telegram rejects
 messages received after login; `/chats`, `/history`, `/search`, the
 new-conversation box, the GIF picker and the media browser are unavailable.
 `/query @user` or `/join @channel` chooses where to send. A bot cannot initiate
-a private conversation with a user who has not contacted it.
+a private conversation with a user who has not contacted it. The buttons of
+another bot show, but a bot cannot press them.
 
 Bot sessions use `session-bot.json`, separate from the user session. Switching
 modes does not merge identities.
@@ -1106,8 +1107,8 @@ or shifting text.
 
 A right click on a message opens its context menu at the pointer: the quick
 reactions the chat allows on the first row (click one to toggle it), then the
-actions of the message — go to the quoted message, reply, forward, react, pin
-or unpin, copy, info, open, view, play — with edit and delete last. The entry under the pointer is
+actions of the message — go to the quoted message, the buttons of a bot, reply,
+forward, react, pin or unpin, copy, info, open, view, play — with edit and delete last. The entry under the pointer is
 the current one; Enter or a click runs it, any other key closes the menu.
 The quick reactions, like the reaction picker, start with the reactions your
 account uses most: on Telegram the quick bar of the official apps, on Discord
@@ -1127,6 +1128,19 @@ mark. At start-up the
 Telegram list only says which conversations hold unread reactions, not which:
 they show 👍 until visited. A muted conversation keeps a dimmed mark and sends
 no notification.
+
+The buttons a Telegram bot puts under its message show as a grid under it,
+12 rows at most, then a `… N more` line that lists them all, as `b` does. A
+click presses the button: the press goes to the bot, and the button stays in
+reverse video until the bot answers, 10 seconds at most. The answer shows in
+the status bar; an alert also stays as a line in the window. A link button
+asks before it opens and names its address; a link in an answer is shown in
+the status bar, never opened. A copy button copies its text, a profile button
+opens the private conversation of its user when it is among your
+conversations. The pointer on a button shows its whole label, or the address
+of a link. Web apps, games, payments and buttons behind a password are drawn
+dimmed: a click on one only says it is not supported. A bot account sees the
+buttons but cannot press them.
 
 A deleted message shows
 the "(deleted)" marker alone: a click on it reveals the content the cache
@@ -1149,6 +1163,7 @@ sidebar wheel switching; normal message scrolling remains available.
 | `l`, `s` | Play/pause a video, or stop and reset it. |
 | `c` | Copy message text through OSC 52. |
 | `g` | Jump to a quoted message, or from a search result to its conversation. Clicking the quote does the same; missing surrounding history is loaded. |
+| `b` | List the buttons of a bot under the message; Enter or a click presses one, as a click on the button does. |
 | Escape | Deselect. |
 
 Up on an empty input edits your last message when no other editing/selection

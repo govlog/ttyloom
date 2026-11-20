@@ -640,6 +640,9 @@ type fakeBackend struct {
 	// Stickers tab (stickers_test.go).
 	stickerCalls []string        // LoadStickers, LoadStickerPack <key>, SearchStickers <emoji>
 	stickersSent []model.Sticker // SendSticker
+	// Bot buttons (buttons_test.go).
+	presses []model.Button // Press calls: the button
+	pressOn []string       // Press calls: "<chat title>:<id>"
 }
 
 func (f *fakeBackend) Caps() model.Caps { return f.caps }
@@ -676,6 +679,13 @@ func (f *fakeBackend) ReadMentions(context.Context, *model.Chat)  { f.readMentio
 
 func (f *fakeBackend) Send(_ context.Context, c *model.Chat, text string, _ int64) {
 	f.sends = append(f.sends, c.Title+": "+text)
+}
+
+func (f *fakeBackend) Typing(context.Context, *model.Chat, bool) {}
+
+func (f *fakeBackend) Press(_ context.Context, c *model.Chat, id int, b model.Button) {
+	f.presses = append(f.presses, b)
+	f.pressOn = append(f.pressOn, fmt.Sprintf("%s:%d", c.Title, id))
 }
 
 // net routes by the Net of the chat; nil for a nil chat, one not stamped, or

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Telegram bot buttons**: the buttons a bot puts under its message now show as a grid under it, 12 rows at most, then a `… N more` line that lists them all. A click presses one: the press goes to the bot, and the button stays in reverse video until the bot answers (10 seconds at most); the answer shows in the status bar, and an alert also stays as a line in the window. A link button asks before it opens and names its address; a link in an answer is shown, never opened. A copy button copies its text, a profile button opens the private conversation of its user. `b` on the selected message, or its right-click menu, lists the buttons for the keyboard; the pointer on a button shows its whole label or the address of its link. Web apps, games, payments and buttons behind a password are drawn dimmed and only say they are not supported; a bot account sees the buttons but cannot press them. Discord and IRC show no buttons.
+
 ## v0.18-beta — 2026-11-19
 
 ### Added

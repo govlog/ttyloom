@@ -462,6 +462,15 @@ func TestSelActs(t *testing.T) {
 	if got := keys(SelActs(&model.Msg{ID: 1, Text: "x"}, true, false, model.Caps{})); got != "pci" { // IRC: my line stays
 		t.Fatalf("nothing allowed: %q", got)
 	}
+	m.Buttons = [][]model.Button{{{Label: "ok", Kind: model.BtnCallback, Data: []byte("ok")}}}
+	if got := keys(SelActs(m, false, false, model.AllCaps())); got != "bpfrnciov" {
+		t.Fatalf("message of a bot: %q", got)
+	}
+	caps := model.AllCaps()
+	caps.Buttons = false
+	if got := keys(SelActs(m, false, false, caps)); got != "pfrnciov" {
+		t.Fatalf("message of a bot, buttons not allowed: %q", got)
+	}
 }
 
 func TestTicks(t *testing.T) {
@@ -1022,6 +1031,197 @@ func TestEcho(t *testing.T) {
 	} {
 		if got := strings.TrimRight(LineText(Echo(&c.m, o)[0]), " "); got != c.want {
 			t.Errorf("Echo(%+v) = %q, want %q", c.m, got, c.want)
+		}
+	}
+}
+
+// The buttons of a bot are the last lines of its message, indented like the
+// text: each row shares the width of the text column, each cell "[ label ]"
+// is the click zone of its own button, a link shows ↗. No text to copy.
+func TestButtonGrid(t *testing.T) {
+	rows := [][]model.Button{
+		{{Label: "🔗 Open · #1234", Kind: model.BtnURL, URL: "https://example.org/t/1234"},
+			{Label: "⏰ In 30 min · #1234", Kind: model.BtnCallback, Data: []byte("snooze:1234")}},
+		{{Label: "📁 Details · #1234", Kind: model.BtnCallback, Data: []byte("details:1234")}},
+	}
+	m := &model.Msg{ID: 1, From: "HelpBot", FromID: 9, Text: "Your open items:", Buttons: rows}
+	lines := Message(m, Opts{Width: 52, Theme: theme.Terminal(), Images: "off"})
+	sp11 := strings.Repeat(" ", 11)
+	cells := []struct {
+		btn  *model.Button
+		text string
+	}{
+		{&rows[0][0], "[ 🔗 Open · #1234 ↗ ]"},
+		{&rows[0][1], "[ ⏰ In 30 min · #… ]"},
+		{&rows[1][0], "[" + sp11 + "📁 Details · #1234" + sp11 + "]"},
+	}
+	pad := strings.Repeat(" ", Width("<HelpBot> "))
+	want := "<HelpBot> Your open items:\n" + pad + cells[0].text + cells[1].text + "\n" + pad + cells[2].text
+	if got := strings.Join(texts(lines), "\n"); got != want {
+		t.Fatalf("grid:\n%s\nwant:\n%s", got, want)
+	}
+	n := 0 // actions seen, in drawing order
+	for i, l := range lines {
+		if i > 0 && l.Text {
+			t.Errorf("button line %d: Text true, a drag would copy it", i)
+		}
+		for _, a := range l.Actions {
+			if n == len(cells) {
+				t.Fatalf("line %d: extra action %+v", i, a)
+			}
+			c := cells[n]
+			if got := colText(LineText(l), a.Col0, a.Col1); a.Key != KeyButton || a.Btn != c.btn || got != c.text {
+				t.Errorf("action %d: key %q, button %p want %p, columns %d-%d → %q want %q",
+					n, a.Key, a.Btn, c.btn, a.Col0, a.Col1, got, c.text)
+			}
+			n++
+		}
+	}
+	if n != len(cells) {
+		t.Fatalf("%d buttons clickable, want %d", n, len(cells))
+	}
+}
+
+// Hostile labels (Review Focus 2): a terminal sequence, a bidi override, an
+// empty label and a row of emoji are cleaned and cut by "…", never wider
+// than their cell.
+func TestButtonLabelsCleaned(t *testing.T) {
+	row := []model.Button{{Label: "\x1b[31mrouge"}, {Label: "abc\u202Edef"}, {Label: ""}, {Label: "🏖🏖🏖🏖🏖🏖🏖🏖🏖🏖🏖🏖"}}
+	lines := ButtonRows([][]model.Button{row}, 30, theme.Terminal(), nil)
+	long := ""
+	for i, l := range lines {
+		text := LineText(l)
+		if strings.ContainsAny(text, "\x1b\u202E") || Width(text) > 30 {
+			t.Errorf("line %d: %q (%d cells)", i, text, Width(text))
+		}
+		for _, a := range l.Actions {
+			if a.Btn == &row[3] {
+				long = colText(text, a.Col0, a.Col1)
+			}
+		}
+	}
+	if !strings.HasSuffix(strings.TrimSpace(strings.Trim(long, "[]")), "…") {
+		t.Errorf("long label: %q, want it cut by …", long)
+	}
+}
+
+// A row too wide for its line (Review Focus 3): no cell under 6 columns, the
+// row goes on several lines and every button keeps its click zone.
+func TestButtonRowSplits(t *testing.T) {
+	row := make([]model.Button, 8)
+	for i := range row {
+		row[i] = model.Button{Label: fmt.Sprintf("Choix %d", i+1), Kind: model.BtnCallback}
+	}
+	lines := ButtonRows([][]model.Button{row}, 40, theme.Terminal(), nil)
+	if len(lines) < 2 {
+		t.Fatalf("8 buttons on 40 columns: %q", texts(lines))
+	}
+	n := 0
+	for i, l := range lines {
+		if w := Width(LineText(l)); w > 40 {
+			t.Errorf("line %d: %d cells", i, w)
+		}
+		for _, a := range l.Actions {
+			if a.Key != KeyButton || a.Col1-a.Col0 < 6 || n >= len(row) || a.Btn != &row[n] {
+				t.Errorf("line %d: action %+v (button %d)", i, a, n)
+			}
+			n++
+		}
+	}
+	if n != len(row) {
+		t.Fatalf("%d buttons clickable, want %d", n, len(row))
+	}
+}
+
+// Past 12 rows, one "… N more" line stands for the rest: a click there opens
+// the whole list (the palette key b).
+func TestButtonRowsCapped(t *testing.T) {
+	rows := make([][]model.Button, 15)
+	for i := range rows {
+		rows[i] = []model.Button{{Label: fmt.Sprintf("Ticket %d", i+1), Kind: model.BtnCallback}}
+	}
+	lines := ButtonRows(rows, 40, theme.Terminal(), nil)
+	if len(lines) != 13 {
+		t.Fatalf("%d lines: %q", len(lines), texts(lines))
+	}
+	for i, l := range lines[:12] {
+		if len(l.Actions) != 1 || l.Actions[0].Key != KeyButton || l.Actions[0].Btn != &rows[i][0] {
+			t.Fatalf("line %d: %+v", i, l.Actions)
+		}
+	}
+	last := lines[12]
+	if len(last.Actions) != 1 || last.Actions[0].Key != KeyMoreButtons || !strings.Contains(LineText(last), "3") {
+		t.Fatalf("more line: %q %+v", LineText(last), last.Actions)
+	}
+}
+
+// A button pressed, waiting for its bot, is drawn in inverse video; the
+// others are not.
+func TestButtonPressedStyle(t *testing.T) {
+	m := &model.Msg{ID: 1, From: "bot", FromID: 9, Text: "?", Buttons: [][]model.Button{{
+		{Label: "Oui", Kind: model.BtnCallback, Data: []byte("yes")},
+		{Label: "Non", Kind: model.BtnCallback, Data: []byte("no")},
+		{Label: "Peut-être", Kind: model.BtnCallback, Data: []byte("maybe")}}}}
+	o := Opts{Width: 60, Theme: theme.Terminal(), Images: "off",
+		Pressed: func(pm *model.Msg, b *model.Button) bool { return pm == m && string(b.Data) == "no" }}
+	var rev []string
+	for _, l := range Message(m, o) {
+		for _, sp := range l.Spans {
+			if sp.Style.Reverse {
+				rev = append(rev, sp.Text)
+			}
+		}
+	}
+	if len(rev) != 1 || strings.TrimSpace(strings.Trim(rev[0], "[]")) != "Non" {
+		t.Fatalf("spans in inverse video: %q, want the cell of Non alone", rev)
+	}
+}
+
+// No buttons on a media part (a copy of its message, buttons included), nor
+// on a deleted message until it is revealed.
+func TestButtonsSkipped(t *testing.T) {
+	m := &model.Msg{ID: 1, From: "bot", FromID: 9, Text: "hi", Deleted: true,
+		Buttons: [][]model.Button{{{Label: "ok", Kind: model.BtnCallback}}}}
+	buttons := func(o Opts) int {
+		n := 0
+		for _, l := range Message(m, o) {
+			for _, a := range l.Actions {
+				if a.Key == KeyButton {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	o := Opts{Width: 40, Theme: theme.Terminal(), Images: "off"}
+	if n := buttons(o); n != 0 {
+		t.Errorf("deleted: %d buttons", n)
+	}
+	o.Reveal = true
+	if n := buttons(o); n != 1 {
+		t.Errorf("revealed: %d buttons, want 1", n)
+	}
+	o.Part = true
+	if n := buttons(o); n != 0 {
+		t.Errorf("media part: %d buttons", n)
+	}
+}
+
+// An echo transcript (/q, /msg) is a local copy of a message: its buttons
+// are not drawn, nothing there can press them.
+func TestEchoNoButtons(t *testing.T) {
+	m := &model.Msg{ID: 1, From: "bot", FromID: 9, Text: "hi", Buttons: [][]model.Button{{{Label: "ok", Kind: model.BtnCallback}}}}
+	o := Opts{Width: 40, Theme: theme.Terminal(), Images: "off"}
+	if got := texts(Message(m, o)); len(got) != 2 {
+		t.Fatalf("message: %q, want its text and its button", got)
+	}
+	ls := Echo(m, o)
+	if got := texts(ls); len(got) != 1 || strings.Contains(got[0], "[ ok ]") {
+		t.Fatalf("echo: %q, want the text alone", got)
+	}
+	for _, l := range ls {
+		if len(l.Actions) > 0 {
+			t.Fatalf("echo: actions %+v", l.Actions)
 		}
 	}
 }

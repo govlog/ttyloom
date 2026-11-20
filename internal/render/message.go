@@ -68,6 +68,9 @@ type Opts struct {
 	// own. nil = nothing allowed: the UI always poses it (opts()), and a
 	// missing one must not turn a gone backend into a full-featured network.
 	Caps func(m *model.Msg) model.Caps
+	// Pressed : the button b of m waits for the answer of its bot, drawn in
+	// inverse video. nil: nothing pressed.
+	Pressed func(m *model.Msg, b *model.Button) bool
 }
 
 // Stamp : the time prefix of a line ("15:04 ", with seconds on o.Seconds).
@@ -152,6 +155,16 @@ func Message(m *model.Msg, o Opts) []Line {
 	}
 	img, hoverMedia := msgImage(m, o, indent)
 	lines = append(lines, img...)
+	// --- bot buttons: the last lines, under the reactions and the image ---
+	// Not on a media part: it is a copy of its message, buttons included. Nor
+	// on an echo transcript: a local copy, nothing there can press them.
+	if len(m.Buttons) > 0 && !o.Part && !o.echo && (!m.Deleted || o.Reveal) {
+		pressed := func(b *model.Button) bool { return o.Pressed != nil && o.Pressed(m, b) }
+		for _, l := range ButtonRows(m.Buttons, bw, th, pressed) {
+			l.TextCol = indent // not text to copy: Text stays false
+			lines = append(lines, l)
+		}
+	}
 	// --- avatar, padding and tick ---
 	if o.Avatars && len(prefix) > 0 && !o.Part { // screen not too narrow
 		lines[0].Avatar, lines[0].AvatarCol = fromID, avCol
@@ -173,9 +186,10 @@ func Message(m *model.Msg, o Opts) []Line {
 		paintMark(lines, th, sel)
 	}
 	// --- actions ---
-	// msgBody placed the reactions from the start of the body: the prefix or
-	// the indent, and the marker, push them by TextCol.
-	for i := mk.reactFirst; i < mk.reactLast; i++ {
+	// msgBody placed the reactions, and ButtonRows the buttons, from the start
+	// of the body: the prefix or the indent, and the marker, push them by
+	// TextCol. They are the only actions so far.
+	for i := range lines {
 		for k := range lines[i].Actions {
 			lines[i].Actions[k].Col0 += lines[i].TextCol
 			lines[i].Actions[k].Col1 += lines[i].TextCol
@@ -580,6 +594,9 @@ func SelActs(m *model.Msg, own, jump bool, caps model.Caps) []Act {
 		out = append(out, Act{KeyJump, i18n.T("act_quoted"), "", m.Reply.ID})
 	}
 	if Actionable(m) {
+		if len(m.Buttons) > 0 && caps.Buttons { // the list of the buttons of a bot
+			out = append(out, Act{'b', i18n.T("act_buttons"), "", 0})
+		}
 		if own {
 			if caps.Edit {
 				out = append(out, Act{'e', i18n.T("act_edit"), "", 0})

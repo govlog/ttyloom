@@ -99,6 +99,8 @@ func TestRegressionStampCleansRemoteText(t *testing.T) {
 		{"whois", model.EvWhois{Lines: []string{bad}, Err: bad},
 			func(e model.Event) []string { return append(e.(model.EvWhois).Lines, e.(model.EvWhois).Err) }},
 		{"who", model.EvWho{Text: bad}, func(e model.Event) []string { return []string{e.(model.EvWho).Text} }},
+		{"answer", model.EvAnswer{Text: bad, Err: bad},
+			func(e model.Event) []string { return []string{e.(model.EvAnswer).Text, e.(model.EvAnswer).Err} }},
 		{"auth_prompt", model.EvAuthPrompt{Question: bad}, func(e model.Event) []string { return []string{e.(model.EvAuthPrompt).Question} }},
 		{"typing", model.EvTyping{Who: bad}, func(e model.Event) []string { return []string{e.(model.EvTyping).Who} }},
 		{"participants", model.EvParticipants{Lines: []model.Participant{{Text: bad, Name: bad, Query: bad}}},

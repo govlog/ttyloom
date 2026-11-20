@@ -165,6 +165,9 @@ type UI struct {
 	clock       string
 	flashMsg    string                  // temporary message of the status bar (copy)
 	flashUntil  time.Time               // end of the display of flashMsg
+	flashErr    bool                    // flashMsg in the error colour (a failed press)
+	flashURL    string                  // link of flashMsg (a bot's answer): the terminal opens it on a click, never ttyloom
+	pressing    map[pressKey]time.Time  // bot buttons waiting for their answer, since (buttons.go)
 	pager       *pager                  // page waiting to be shown, only one at a time
 	pasteAsk    string                  // multiline paste waiting for a decision (e/c/a)
 	pasteAt     time.Time               // when pasteAsk opened (typedAhead)
@@ -913,6 +916,7 @@ func (u *UI) saveCfg() bool {
 // flash : status bar message erased after 2 s (tick).
 func (u *UI) flash(s string) {
 	u.flashMsg, u.flashUntil = render.CleanLine(s), time.Now().Add(2*time.Second)
+	u.flashErr, u.flashURL = false, ""
 }
 
 // repaint : the next frame is sent whole even when it looks like the last
@@ -1084,7 +1088,7 @@ func (u *UI) opts() render.Opts {
 		CellW: cellW, CellH: cellH, MaxImgCols: maxCols, MaxImgRows: maxRows, Self: u.selfID,
 		Avatars: u.avatarsOn(), ShowChat: v == u.agg, ReadOutbox: u.readOutboxOf, ReadInbox: u.readInboxOf,
 		ImagesHover: u.cfg.ImagesHover, Video: u.cfg.Video, ChatKind: u.chatKindOf,
-		Alias: u.aliasOf, Redline: u.cfg.Redline, Caps: u.capsOf}
+		Alias: u.aliasOf, Redline: u.cfg.Redline, Caps: u.capsOf, Pressed: u.pressedBtn}
 	o.Selected = u.selMsg(v) // every view draws the shown window
 	// The hover counts only for the shown window: after a window change at the
 	// keyboard, the item pointed at is no longer its own (the aggregate shares
@@ -1380,6 +1384,7 @@ func (u *UI) event(ev model.Event) {
 	case model.EvMedia:
 		u.mediaResult(e)
 	case model.EvEditMessage:
+		u.unpress(e.Msg.Key(), e.Msg.ID) // a bot changed its message: none of its buttons waits any more
 		if i := u.ws.ForChat(e.Msg.Key()); i >= 0 {
 			m := e.Msg
 			m.LiveAt = time.Now()
@@ -1473,6 +1478,8 @@ func (u *UI) event(ev model.Event) {
 		}
 	case model.EvReactionFailed:
 		u.reactFailed(u.evKey(e.ChatID), e)
+	case model.EvAnswer:
+		u.answer(e)
 	case model.EvInfo:
 		u.info(e)
 	case model.EvWho:
@@ -1519,7 +1526,7 @@ func (u *UI) remember(c *model.Chat) *model.Chat {
 	if old := u.chats[c.Key()]; old != nil {
 		// Never ID nor Peer: the windows and the running RPCs point at them.
 		old.Title, old.Username, old.Kind, old.Group = c.Title, c.Username, c.Kind, c.Group
-		old.Pinned, old.Channel, old.Undeletable = c.Pinned, c.Channel, c.Undeletable
+		old.Pinned, old.Channel, old.Undeletable, old.Bot = c.Pinned, c.Channel, c.Undeletable, c.Bot
 		// max: a read update that came before the dialog list does not get
 		// wiped by an older value (Unread included). A chat with no read state
 		// (an IRC list, a /query resolve, a Discord channel never opened) says
@@ -3031,6 +3038,9 @@ func (u *UI) tickAt(now time.Time) bool {
 	if u.glow.it != nil && now.After(u.glow.until) {
 		u.glow.it.Invalidate()
 		u.glow.w, u.glow.it, redraw = nil, nil, true
+	}
+	if u.pressTick(now) { // a bot that never answered: its button goes back to plain
+		redraw = true
 	}
 	if u.selEdge() { // the terminal sends no event while the pointer rests on the edge
 		redraw = true

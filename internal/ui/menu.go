@@ -27,10 +27,12 @@ type ctxMenu struct {
 	item    *Item       // …or a message; win is its window…
 	file    *Item       // …or the file of the media of a message (filemenu.go)
 	win     *Window
-	reacts  []string // message: quick reactions on the first row, clickable
+	reacts  []string         // message: quick reactions on the first row, clickable
+	btns    [][]model.Button // list of the buttons of item (buttons.go): the rows its entries name
 	entries []menuEntry
 	x, y    int // anchor: the click
 	cur     int
+	top     int // first entry shown: a box shorter than its entries scrolls (first)
 }
 
 // menuReacts : quick reactions of the message menu, at most.
@@ -116,8 +118,10 @@ func (u *UI) openMsgMenu(it *Item, x, y int) {
 func (u *UI) menuHover(x, y int) bool {
 	m := u.menu
 	r := u.menuBox()
-	i := y - r.row - m.head()
-	if !r.hits(y, x, 1, 1) || i < 0 || i >= len(m.entries) || i == m.cur {
+	rows := m.rows(r.h)
+	row := y - r.row - m.head() // row of the entries of the box
+	i := m.first(rows) + row
+	if !r.hits(y, x, 1, 1) || row < 0 || row >= rows || i >= len(m.entries) || i == m.cur {
 		return false
 	}
 	m.cur = i
@@ -185,7 +189,8 @@ func (u *UI) menuBox() rect {
 }
 
 // Lines gives the whole box, one render.Line per screen line; the current
-// entry is inverted.
+// entry is inverted. A box shorter than its entries shows the ones around
+// the current entry (first), between its two borders.
 func (m *ctxMenu) Lines(th theme.Theme, w, h int) []render.Line {
 	edge := th.Style(theme.Dim)
 	on := theme.Style{FG: th.FG, Reverse: true}
@@ -195,7 +200,10 @@ func (m *ctxMenu) Lines(th theme.Theme, w, h int) []render.Line {
 	if len(m.reacts) > 0 {
 		out = append(out, render.Line{Spans: []render.Span{side, {Text: padTo(reactRow(m.reacts), inner)}, side}})
 	}
-	for i, e := range m.entries {
+	rows := m.rows(h)
+	top := m.first(rows)
+	for i := top; i < min(top+rows, len(m.entries)); i++ {
+		e := m.entries[i]
 		st := theme.Style{}
 		if e.danger {
 			st.FG = th.Color(theme.Error)
@@ -209,7 +217,22 @@ func (m *ctxMenu) Lines(th theme.Theme, w, h int) []render.Line {
 	return out[:min(len(out), h)] // never more lines than the rect
 }
 
-func (m *ctxMenu) move(d int) { m.cur = max(0, min(m.cur+d, len(m.entries)-1)) }
+// rows : the entries a box h lines high shows, between its head and its
+// bottom border.
+func (m *ctxMenu) rows(h int) int { return max(0, h-m.head()-1) }
+
+// first : the first entry shown in a box of rows entries — the current one
+// stays in view, and no row is left empty at the bottom.
+func (m *ctxMenu) first(rows int) int {
+	return max(0, min(followTop(m.top, m.cur, rows), len(m.entries)-rows))
+}
+
+// move : the current entry, d further; the entries scroll to keep it in a box
+// of rows entries.
+func (m *ctxMenu) move(d, rows int) {
+	m.cur = max(0, min(m.cur+d, len(m.entries)-1))
+	m.top = m.first(rows)
+}
 
 // openMenu : right click at (x, y) in the sidebar. A line with no chat (window
 // 0, empty line) opens nothing.
@@ -247,15 +270,18 @@ func (u *UI) closeMenu() {
 }
 
 // menuList : the context menu seen as a list overlay. A click runs the entry
-// under the pointer at once, which is why click does not go through cur.
+// under the pointer at once, which is why click does not go through cur. The
+// rows of a box shorter than its entries scroll (first): the keys and the
+// wheel move the current entry, the click maps through the first one shown.
 func (u *UI) menuList() listOverlay {
-	m := u.menu
+	m, r := u.menu, u.menuBox()
+	rows := m.rows(r.h)
 	run := func(i int) {
 		u.closeMenu()
 		u.menuDo(m, m.entries[i].key)
 	}
-	return listOverlay{r: u.menuBox(), head: m.head(), rows: len(m.entries), n: len(m.entries),
-		move: m.move, click: run, enter: func() { run(m.cur) }, close: u.closeMenu}
+	return listOverlay{r: r, head: m.head(), rows: rows, top: m.first(rows), n: len(m.entries),
+		move: func(d int) { m.move(d, rows) }, click: run, enter: func() { run(m.cur) }, close: u.closeMenu}
 }
 
 // menuKey : ↑/↓ move, Enter runs, any other key closes. It does not go through
@@ -297,6 +323,10 @@ func (u *UI) menuDo(m *ctxMenu, key string) {
 	}
 	if m.file != nil {
 		u.fileDo(m, key)
+		return
+	}
+	if strings.HasPrefix(key, "btn:") { // list of the buttons of a message
+		u.menuButton(m, key)
 		return
 	}
 	if m.item != nil { // message: the entry is the key of the selection

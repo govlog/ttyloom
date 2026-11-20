@@ -175,7 +175,7 @@ func (c *Client) chatOf(p peers.Peer) *model.Chat {
 	ch.PhotoLoc = peerPhoto(p)
 	switch v := p.(type) {
 	case peers.User:
-		ch.Kind = model.ChatUser
+		ch.Kind, ch.Bot = model.ChatUser, v.Raw().Bot
 	case peers.Chat:
 		ch.Kind = model.ChatGroup
 	case peers.Channel:

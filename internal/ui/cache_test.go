@@ -538,6 +538,24 @@ func TestDialogsLeaveShownWindowCounters(t *testing.T) {
 	}
 }
 
+// A dialogs file written before Chat.Bot existed reads Bot false. The fresh
+// list of the network says the chat is a bot: the chat kept says so too, or
+// the menu of the bot never shows.
+func TestDialogsBringBot(t *testing.T) {
+	c := cache.New(t.TempDir(), 2000)
+	if err := c.SaveDialogs([]model.Chat{{ID: 42, Title: "Gophers", Kind: model.ChatUser, LastDate: time.Now()}}, 10); err != nil {
+		t.Fatal(err)
+	}
+	u := newCacheUI(t, c)
+	u.loadCache()
+	u.dispatch(model.Envelope{Net: netTelegram, Ev: model.EvDialogs{Chats: []*model.Chat{
+		{ID: 42, Title: "Gophers", Kind: model.ChatUser, Bot: true, LastDate: time.Now()}}}})
+	u.bgWait.Wait()
+	if got := u.chats[tgk(42)]; got == nil || !got.Bot {
+		t.Fatalf("chat after the list: %+v, want Bot", got)
+	}
+}
+
 // An account change closes the windows of its network: when the shown one
 // goes, the window before it comes with its draft.
 func TestAccountChangeLandsOnWindowBefore(t *testing.T) {

@@ -107,6 +107,9 @@ func (c *Client) convert(ctx context.Context, mc tg.MessageClass, ent peer.Entit
 		if rs, ok := v.GetReactions(); ok {
 			m.Reactions = reactionsOf(rs.Results)
 		}
+		if rm, ok := v.GetReplyMarkup(); ok {
+			m.Buttons, m.Keyboard, m.ForceReply = markupOf(rm)
+		}
 	}
 	return m, chat, true
 }

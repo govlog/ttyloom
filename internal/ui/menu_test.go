@@ -132,9 +132,15 @@ func TestMenuLines(t *testing.T) {
 	if got := lines[1+m.cur].Spans[1].Text; !strings.HasPrefix(got, es[m.cur].label) {
 		t.Errorf("current label: %q", got)
 	}
-	// Rect shorter than the menu: the drawing is cut, never longer.
-	if short := m.Lines(theme.Terminal(), r.w, 3); len(short) != 3 {
+	// Rect shorter than the menu: never more lines, both borders kept, and the
+	// entries scroll so that the current one shows.
+	short := m.Lines(theme.Terminal(), r.w, 3)
+	if len(short) != 3 {
 		t.Fatalf("height bounded: %d lines", len(short))
+	}
+	checkBox(t, "short menu", short, r.w)
+	if got := short[1].Spans[1]; !strings.HasPrefix(got.Text, es[m.cur].label) || !got.Style.Reverse {
+		t.Fatalf("short menu: %q shown, want the current entry %q", got.Text, es[m.cur].label)
 	}
 }
 

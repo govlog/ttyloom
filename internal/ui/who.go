@@ -11,7 +11,8 @@ import (
 
 // Hover popup of the tick (who read the message) and of a reaction (who
 // reacted with what): a small box stuck under the pointer, filled by the
-// backend through EvWho and cached for a short while.
+// backend through EvWho and cached for a short while. A bot button has one
+// too, its text known at once (btnTip).
 
 const whoTTL = time.Minute
 
@@ -20,6 +21,7 @@ type whoKey struct {
 	chatID int64
 	id     int
 	react  bool
+	btn    *model.Button // a bot button: its text is known, nothing is asked nor cached
 }
 
 type whoEntry struct {
@@ -34,9 +36,9 @@ type whoBox struct {
 	text string
 }
 
-// whoZone : the act under the pointer that carries a popup — the tick, or a
-// reaction already on the message. Only an emoji found on the message
-// counts.
+// whoZone : the act under the pointer that carries a popup — the tick, a
+// reaction already on the message, or a bot button. Only an emoji found on
+// the message counts.
 func whoZone(h hit) *render.Action {
 	if h.item == nil || h.item.Msg == nil || h.act == nil {
 		return nil
@@ -44,6 +46,10 @@ func whoZone(h hit) *render.Action {
 	switch h.act.Key {
 	case render.KeyTicks:
 		return h.act
+	case render.KeyButton:
+		if h.act.Btn != nil {
+			return h.act
+		}
 	case render.KeyReact:
 		for _, r := range h.item.Msg.Reactions {
 			if r.Emoji == h.act.Emoji {
@@ -72,11 +78,17 @@ func (u *UI) whoAt(x, y int) bool {
 		return true
 	}
 	m := h.item.Msg
-	key := whoKey{net: m.Net, chatID: m.ChatID, id: m.ID, react: z.Key == render.KeyReact}
+	key := whoKey{net: m.Net, chatID: m.ChatID, id: m.ID, react: z.Key == render.KeyReact, btn: z.Btn}
 	if u.who != nil && u.who.key == key {
 		return false // still on the same zone: the popup stays put
 	}
-	u.who = &whoBox{key: key, item: h.item, x: x, y: y, text: u.whoText(key, m)}
+	var text string
+	if z.Btn != nil {
+		text = btnTip(z.Btn)
+	} else {
+		text = u.whoText(key, m)
+	}
+	u.who = &whoBox{key: key, item: h.item, x: x, y: y, text: text}
 	return true
 }
 
