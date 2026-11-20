@@ -118,9 +118,12 @@ func (u *UI) clearAccount(net string) {
 	// A private chat has the key of its peer on both accounts: the banner
 	// would show the pinned text of the first account.
 	maps.DeleteFunc(u.pins, func(k model.ChatKey, _ pinInfo) bool { return k.Net == net })
-	// The same for the menu of a bot and its keyboard hidden.
+	// The same for the menu of a bot, its keyboard hidden, and the boxes
+	// checked in a poll and not sent: a message of the other account can have
+	// the same chat and id.
 	maps.DeleteFunc(u.botMenus, func(k model.ChatKey, _ model.EvBotMenu) bool { return k.Net == net })
 	maps.DeleteFunc(u.kbHidden, func(k model.ChatKey, _ bool) bool { return k.Net == net })
+	maps.DeleteFunc(u.checks, func(k msgKey, _ []bool) bool { return k.chat.Net == net })
 	for k := range u.whoCache {
 		if k.net == net {
 			delete(u.whoCache, k)

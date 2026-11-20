@@ -33,8 +33,9 @@ func panelChat(w *Window) *model.Chat {
 
 // kbItem : the message whose keyboard the panel of w shows — the newest one
 // not mine that carries a keyboard. nil with none, or when that one takes
-// the keyboard back (Hide). Every message keeps the keyboard it came with,
-// history included: the newest alone counts.
+// the keyboard back (Hide) or is deleted: its keyboard goes with it. Every
+// message keeps the keyboard it came with, history included: the newest
+// alone counts.
 // ponytail: a walk from the end at each viewRows, a few per event — about
 // 10 µs on 2000 messages with no keyboard; keep the item per window if a
 // profile ever shows it.
@@ -45,7 +46,7 @@ func kbItem(w *Window) *Item {
 	for i := len(w.Items) - 1; i >= 0; i-- {
 		it := w.Items[i]
 		if m := it.Msg; m != nil && m.Keyboard != nil && !m.Out && !it.part {
-			if m.Keyboard.Hide {
+			if m.Keyboard.Hide || m.Deleted {
 				return nil
 			}
 			return it
@@ -56,7 +57,8 @@ func kbItem(w *Window) *Item {
 
 // kbLines : the keyboard panel of the shown window — the message whose
 // keyboard it shows, every line of its keys, and the rows it takes: a third
-// of the message area at most, 0 with no keyboard or a hidden one.
+// of the message area at most, 0 with no keyboard or a hidden one. The area
+// of a terminal of almost no rows counts less than 0 rows: no panel then.
 func (u *UI) kbLines() (*Item, []render.Line, int) {
 	w := u.view()
 	it := kbItem(w)
@@ -64,7 +66,7 @@ func (u *UI) kbLines() (*Item, []render.Line, int) {
 		return nil, nil, 0
 	}
 	lines := render.ButtonRows(it.Msg.Keyboard.Rows, u.width(), u.th, nil)
-	return it, lines, min(len(lines), u.areaRows()/3)
+	return it, lines, max(0, min(len(lines), u.areaRows()/3))
 }
 
 // kbRows : the rows the keyboard panel takes from the message area.

@@ -266,6 +266,33 @@ func TestPressBotMode(t *testing.T) {
 	}
 }
 
+// A bot account sees the buttons and the polls but uses none: the menu of
+// the message offers neither b nor x, and the keys open no list.
+func TestBotModeOffersNoPressNorVote(t *testing.T) {
+	m := pollMsg(pizza(false))
+	m.Buttons = [][]model.Button{{callback("Yes", "yes")}}
+	u, _ := pollUI(t, m)
+	menuOf := func() []string {
+		u.openMsgMenu(pollItem(u), 10, 0)
+		defer u.closeMenu()
+		return strings.Split(menuKeys(u), "|")
+	}
+	if got := menuOf(); !slices.Contains(got, "b") || !slices.Contains(got, "x") {
+		t.Fatalf("user account: menu %q, want b and x", got)
+	}
+	u.self[netTelegram] = selfInfo{ID: 9, Name: "me", Bot: true}
+	if got := menuOf(); slices.Contains(got, "b") || slices.Contains(got, "x") {
+		t.Fatalf("bot account: menu %q, want neither b nor x", got)
+	}
+	for _, k := range "bx" {
+		selectPoll(u)
+		u.key(term.Key{Rune: k})
+		if u.menu != nil {
+			t.Fatalf("bot account, key %c: list %q, want none", k, menuLabels(u))
+		}
+	}
+}
+
 // The pointer on a button shows where a link goes, or the whole label a
 // narrow cell cuts, at once and with no request.
 func TestButtonHoverShowsURL(t *testing.T) {

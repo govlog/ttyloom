@@ -122,6 +122,22 @@ func TestBotKeyboardFollowsLatest(t *testing.T) {
 	}
 }
 
+// The keyboard of a deleted message goes with it: no panel, no [⌨].
+func TestBotKeyboardDeleted(t *testing.T) {
+	u, _, out := kbUI(t, true)
+	live(u, fromBot(5, keys([]string{"Yes", "No"})))
+	if u.kbRows() == 0 {
+		t.Fatal("keyboard of the bot: no panel")
+	}
+	u.dispatch(model.Envelope{Net: netTelegram, Ev: model.EvDeleted{ChatID: 1, IDs: []int{5}}})
+	s := screen(u, out)
+	_, _, key := find(s, "Yes")
+	_, _, mark := find(s, "[⌨]")
+	if key || mark || u.kbRows() != 0 {
+		t.Fatalf("message of the keyboard deleted: key drawn %v, [⌨] drawn %v, panel of %d rows; want none", key, mark, u.kbRows())
+	}
+}
+
 // A click on a key of the panel presses it: a text key sends its label, a
 // key ttyloom does not handle (the phone number) only says so. The panel
 // takes its rows from the message area.
@@ -203,6 +219,22 @@ func TestBotKeyboardHeightCapped(t *testing.T) {
 	live(u, fromBot(5, keys(rowsOf(20)...)))
 	if n := u.kbRows(); n == 0 || n > before/3 {
 		t.Fatalf("20 rows of keys: panel of %d rows, want 1 to %d", n, before/3)
+	}
+}
+
+// A terminal of almost no rows has no room for the panel: none, and the frame
+// draws. With the separator line, the message area of a terminal of no rows
+// counts -3 rows.
+func TestBotKeyboardTinyTerminal(t *testing.T) {
+	u, _, _ := kbUI(t, true)
+	u.cfg.Separator = true
+	live(u, fromBot(5, keys([]string{"Yes", "No"})))
+	for rows := range 4 {
+		u.t.Rows = rows
+		u.draw()
+		if n := u.kbRows(); n != 0 {
+			t.Fatalf("terminal of %d rows: panel of %d rows, want none", rows, n)
+		}
 	}
 }
 
@@ -422,20 +454,34 @@ func TestBotMenuWeb(t *testing.T) {
 }
 
 // Another account on the same network does not get the menu a bot gave the
-// first one (a bot can give its commands to some users only): the private
-// chat with the bot has the same key.
+// first one (a bot can give its commands to some users only), nor the boxes
+// the first one checked in a poll and did not send: the private chat with the
+// bot has the same key, and a message there can have the same id.
 func TestAccountChangeForgetsBotMenu(t *testing.T) {
 	u, b, _, peer := queryUI()
 	u.self, u.cacheSelf, u.conn = map[string]selfInfo{}, map[string]int64{}, map[string]bool{}
 	u.typing = map[model.ChatKey]typing{}
+	poll := func() model.Envelope { // message 1 of the bot, an open multiple choice
+		return model.Envelope{Net: peer.Net, Ev: model.EvNewMessage{Chat: &model.Chat{ID: peer.ID, Title: "Blop", Kind: model.ChatUser},
+			Msg: model.Msg{ChatID: peer.ID, ID: 1, From: "Blop", Date: time.Now(), Poll: pizza(true)}}}
+	}
 	u.dispatch(model.Envelope{Net: peer.Net, Ev: model.EvReady{SelfID: 111, SelfName: "first account"}})
 	u.dispatch(model.Envelope{Net: peer.Net, Ev: model.EvBotMenu{ChatID: peer.ID, Commands: []model.BotCmd{{Cmd: "admin"}}}})
+	u.dispatch(poll())
+	if !u.voteOpt(itemByID(u.winFor(u.chats[peer.Key()]), 1), 0) {
+		t.Fatal("first account: no box checked in the poll")
+	}
 	u.dispatch(model.Envelope{Net: peer.Net, Ev: model.EvStopped{}})
 	u.nets[peer.Net] = b
 	u.dispatch(model.Envelope{Net: peer.Net, Ev: model.EvReady{SelfID: 222, SelfName: "second account"}})
-	u.dispatch(model.Envelope{Net: peer.Net, Ev: model.EvNewMessage{Chat: &model.Chat{ID: peer.ID, Title: "Blop", Kind: model.ChatUser},
-		Msg: model.Msg{ChatID: peer.ID, ID: 1, From: "Blop", Text: "hi", Date: time.Now()}}})
-	if u.openBotMenu(u.winFor(u.chats[peer.Key()])) {
+	u.dispatch(poll())
+	w := u.winFor(u.chats[peer.Key()])
+	if u.openBotMenu(w) {
 		t.Fatalf("second account lists the menu %q the bot gave the first one", menuLabels(u))
+	}
+	for _, l := range w.Lines(u.opts()) {
+		if s := render.LineText(l); strings.Contains(s, "[x]") {
+			t.Fatalf("second account: %q, want the box the first one checked empty", s)
+		}
 	}
 }

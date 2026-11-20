@@ -52,7 +52,7 @@ func TestMarkupInline(t *testing.T) {
 
 	// URLAuth: the bare URL, without the login flow of the bot.
 	auth := &tg.ReplyInlineMarkup{Rows: []tg.KeyboardInlineButtonRow{{Buttons: []tg.KeyboardInlineButton{
-		inline("Connexion", &tg.InlineButtonTypeURLAuth{URL: "https://login.x.y", ButtonID: 3}),
+		inline("Log in", &tg.InlineButtonTypeURLAuth{URL: "https://login.x.y", ButtonID: 3}),
 	}}}}
 	btns, _, _ = markupOf(auth)
 	if len(btns) != 1 || len(btns[0]) != 1 || btns[0][0].Kind != model.BtnURL || btns[0][0].URL != "https://login.x.y" {

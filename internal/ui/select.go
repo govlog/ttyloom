@@ -50,6 +50,17 @@ func (u *UI) onScreen(it *Item) bool {
 	return false
 }
 
+// actCaps : the caps the keys and the menu of message m go by — those of its
+// network, less the press and the vote on a bot account: it sees buttons and
+// polls but uses neither (a click on one says so).
+func (u *UI) actCaps(m *model.Msg) model.Caps {
+	caps := u.capsOf(m)
+	if u.selfOf(m.Net).Bot {
+		caps.Buttons, caps.Polls = false, false
+	}
+	return caps
+}
+
 // selKey handles a printable key while a message is selected. true: key taken
 // (kept for the palette).
 func (u *UI) selKey(w *Window, r rune) bool {
@@ -84,7 +95,7 @@ func (u *UI) selKey(w *Window, r rune) bool {
 	case r == 'f' && act && u.capsOf(m).Forward:
 		u.openForward(m)
 	case r == 'c' && act:
-		u.copyText(msgText(m)) // same path as the drag: OSC 52 + status
+		u.copyText(m.Summary()) // same path as the drag: OSC 52 + status
 	case r == 'i' && act:
 		c := u.chatOf(m)
 		if b := u.net(c); b != nil {
@@ -101,9 +112,9 @@ func (u *UI) selKey(w *Window, r rune) bool {
 		u.jumpTo(u.chatOf(m), m.ID) // search result: join the chat
 	case r == 'g' && m.Reply != nil && m.Reply.ID != 0:
 		u.jumpTo(u.chatOf(m), m.Reply.ID)
-	case r == 'b' && act && len(m.Buttons) > 0 && u.capsOf(m).Buttons:
+	case r == 'b' && act && len(m.Buttons) > 0 && u.actCaps(m).Buttons:
 		u.openButtons(w, it)
-	case r == 'x' && act && render.Votable(m.Poll) && u.capsOf(m).Polls:
+	case r == 'x' && act && render.Votable(m.Poll) && u.actCaps(m).Polls:
 		u.openPoll(w, it)
 	default:
 		u.setSel(w, nil) // any other key: the input takes the lead back
@@ -328,15 +339,6 @@ func (u *UI) selText() string {
 		}
 	}
 	return b.String()
-}
-
-// msgText : what "c" copies — the text of the message, or the label of its
-// media when it has no text.
-func msgText(m *model.Msg) string {
-	if m.Text == "" && m.Media != nil {
-		return m.Media.Label
-	}
-	return m.Text
 }
 
 // copyText copies s to the clipboard of the terminal (OSC 52), with a note in
@@ -922,11 +924,7 @@ func quoteOf(it *Item) model.Quote {
 		return model.Quote{}
 	}
 	m := it.Msg
-	text := m.Text
-	if text == "" && m.Media != nil {
-		text = m.Media.Label
-	}
-	text = strings.Join(strings.Fields(text), " ")
+	text := strings.Join(strings.Fields(m.Summary()), " ")
 	if r := []rune(text); len(r) > 80 {
 		text = string(r[:80]) + "…"
 	}

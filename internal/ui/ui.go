@@ -1648,18 +1648,14 @@ func (u *UI) quoted(e model.EvQuote) {
 	}
 }
 
-// logLine formats m for the window log: text (or media label with no text),
-// cleaned and on a single line; a service message as "*** text", with no
-// timestamp and no name, as on the screen (render.Message).
+// logLine formats m for the window log: its one-line summary (text, media
+// label, poll question), cleaned and on a single line; a service message as
+// "*** text", with no timestamp and no name, as on the screen (render.Message).
 func logLine(m *model.Msg, now time.Time) string {
 	if m.Service != "" {
 		return "*** " + render.CleanLine(m.Service)
 	}
-	body := m.Text
-	if body == "" && m.Media != nil {
-		body = m.Media.Label
-	}
-	return fmt.Sprintf("%s <%s> %s", now.Format("2006-01-02 15:04"), render.CleanLine(m.From), render.CleanLine(body))
+	return fmt.Sprintf("%s <%s> %s", now.Format("2006-01-02 15:04"), render.CleanLine(m.From), render.CleanLine(m.Summary()))
 }
 
 // logTitleRunes : readable part of a journal file name. Cut on runes, not on

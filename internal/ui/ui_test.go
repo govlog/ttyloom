@@ -474,6 +474,10 @@ func TestLogLine(t *testing.T) {
 	if got, want := logLine(media, now), "2026-08-30 12:01 <bob> [photo 640x480 · 42 Ko]"; got != want {
 		t.Fatalf("media: %q, want %q", got, want)
 	}
+	poll := &model.Msg{From: "bob", Poll: &model.Poll{Question: "Lunch?"}}
+	if got, want := logLine(poll, now), "2026-08-30 12:01 <bob> 📊 Lunch?"; got != want {
+		t.Fatalf("poll: %q, want %q", got, want)
+	}
 	svc := &model.Msg{Service: "alice a rejoint"}
 	if got, want := logLine(svc, now), "*** alice a rejoint"; got != want {
 		t.Fatalf("service: %q, want %q", got, want)

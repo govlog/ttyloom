@@ -183,7 +183,7 @@ func TestLoadBotMenu(t *testing.T) {
 func TestLoadBotMenuWeb(t *testing.T) {
 	ev := make(chan model.Event, 1)
 	var info tg.BotInfo
-	info.SetMenuButton(&tg.BotMenuButton{Text: "Ouvrir", URL: "https://gophers.example/app"})
+	info.SetMenuButton(&tg.BotMenuButton{Text: "Open", URL: "https://gophers.example/app"})
 	inv := &fakeInvoker{answer: func(bin.Encoder) (any, error) { return botFull(info), nil }}
 	fakeClient(inv, ev).LoadBotMenu(context.Background(), botChat())
 	if e := next(t, ev); !reflect.DeepEqual(e, model.EvBotMenu{ChatID: 7, Web: true}) {
@@ -197,7 +197,7 @@ func TestLoadBotMenuError(t *testing.T) {
 	ev := make(chan model.Event, 2)
 	fail := fmt.Errorf("connection lost")
 	var info tg.BotInfo
-	info.SetCommands([]tg.BotCommand{{Command: "start", Description: "Démarrer"}})
+	info.SetCommands([]tg.BotCommand{{Command: "start", Description: "Start"}})
 	inv := &fakeInvoker{answer: func(bin.Encoder) (any, error) {
 		if fail != nil {
 			return nil, fail
@@ -211,7 +211,7 @@ func TestLoadBotMenuError(t *testing.T) {
 	}
 	fail = nil
 	c.LoadBotMenu(context.Background(), botChat())
-	want := model.EvBotMenu{ChatID: 7, Commands: []model.BotCmd{{Cmd: "start", Desc: "Démarrer"}}}
+	want := model.EvBotMenu{ChatID: 7, Commands: []model.BotCmd{{Cmd: "start", Desc: "Start"}}}
 	if e := next(t, ev); !reflect.DeepEqual(e, want) || len(inv.calls) != 2 {
 		t.Fatalf("next open: %+v after %d requests, want the menu read again", e, len(inv.calls))
 	}

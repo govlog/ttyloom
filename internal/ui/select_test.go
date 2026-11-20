@@ -113,6 +113,10 @@ func TestQuoteOf(t *testing.T) {
 	if q.Text != "[photo 640x480]" {
 		t.Fatalf("media: %q", q.Text)
 	}
+	q = quoteOf(&Item{Msg: &model.Msg{ID: 3, From: "HelpBot", Poll: &model.Poll{Question: "Lunch?"}}})
+	if q.Text != "📊 Lunch?" {
+		t.Fatalf("poll: %q", q.Text)
+	}
 }
 
 func TestReactionsAllViews(t *testing.T) {
@@ -134,10 +138,10 @@ func TestReactionsAllViews(t *testing.T) {
 	}
 }
 
-// "c" copies the text of the selected message, or the label of a media with
-// no text. The control characters of a remote message never reach the
-// clipboard (a later paste in a shell with no bracketed paste would run the
-// line); its breaks stay.
+// "c" copies the text of the selected message; with no text, the label of its
+// media or the question of its poll. The control characters of a remote
+// message never reach the clipboard (a later paste in a shell with no
+// bracketed paste would run the line); its breaks stay.
 func TestCopyKey(t *testing.T) {
 	for _, c := range []struct {
 		m    model.Msg
@@ -145,6 +149,7 @@ func TestCopyKey(t *testing.T) {
 	}{
 		{model.Msg{ID: 1, From: "alice", Text: "rm -rf /\rok\x07\nnext"}, "rm -rf / ok \nnext"},
 		{model.Msg{ID: 2, From: "bob", Media: &model.Media{Label: "[photo]"}}, "[photo]"},
+		{model.Msg{ID: 3, From: "HelpBot", Poll: &model.Poll{Question: "Lunch?"}}, "📊 Lunch?"},
 	} {
 		u := hoverUI()
 		var out bytes.Buffer

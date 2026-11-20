@@ -22,6 +22,18 @@ func TestNotifyArgs(t *testing.T) {
 	}
 }
 
+// A notification with no text to show gives the one-line summary of the
+// message: the question of a poll.
+func TestNotifyPollBody(t *testing.T) {
+	var out bytes.Buffer
+	u := &UI{cfg: &config.Config{Notify: "terminal"}, t: term.NewOffscreen(&out, 80, 24)}
+	u.notify(&model.Chat{Kind: model.ChatUser, Title: "HelpBot"}, &model.Msg{From: "HelpBot", Poll: &model.Poll{Question: "Lunch?"}})
+	u.t.Flush()
+	if want := "\x1b]777;notify;HelpBot;📊 Lunch?\x1b\\"; !strings.Contains(out.String(), want) {
+		t.Fatalf("notification %q, want %q", out.String(), want)
+	}
+}
+
 // Where the name is the identity (IRC), my nick as a word in a room
 // ("chris: are you there?") is a highlight: it rings and marks the window hot,
 // as the hooks see it. A muted room stays quiet all the same.

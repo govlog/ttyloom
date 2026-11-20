@@ -112,16 +112,13 @@ func (u *UI) seenNow(chat *model.Chat, m *model.Msg) bool {
 
 // notify sends a desktop notification on a new message (same conditions as
 // the bell, see newMessage). Title = title of the chat ("<title> · <nick>" in
-// a group), body = text or media label.
+// a group), body = its one-line summary (text, media label, poll question).
 func (u *UI) notify(chat *model.Chat, m *model.Msg) {
 	title := u.title(chat)
 	if chat.Kind != model.ChatUser {
 		title += " · " + m.From
 	}
-	body := m.Text
-	if body == "" && m.Media != nil {
-		body = m.Media.Label
-	}
+	body := m.Summary()
 	switch u.cfg.Notify {
 	case "terminal":
 		t, b := notifyArgs(title, body)

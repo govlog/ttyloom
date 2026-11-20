@@ -101,7 +101,7 @@ func (u *UI) openMsgMenu(it *Item, x, y int) {
 	}
 	u.setSel(w, it)
 	c := u.chatOf(m)
-	caps := u.capsOf(m)
+	caps := u.actCaps(m)
 	var reacts []string
 	if caps.Reactions {
 		reacts = u.quickReacts(c, caps)

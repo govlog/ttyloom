@@ -143,11 +143,12 @@ func (u *UI) touchMsg(k model.ChatKey, id int) {
 	}
 }
 
-// answer : the bot answered a press, or the network gave up on it. Every
-// button of the message is free again. The text of the bot shows in the
-// status bar; an alert also stays as a line in the window of the chat. A
-// link of the bot is shown and never opened: the terminal opens it on a
-// click (OSC 8). Text and Err come cleaned (stamp), the URL raw.
+// answer : the bot answered a press, or the network gave up on it or on a
+// vote (Voter): the error line names neither. Every button of the message
+// is free again. The text of the bot shows in the status bar; an alert also
+// stays as a line in the window of the chat. A link of the bot is shown and
+// never opened: the terminal opens it on a click (OSC 8). Text and Err come
+// cleaned (stamp), the URL raw.
 func (u *UI) answer(e model.EvAnswer) {
 	k := u.evKey(e.ChatID)
 	u.unpress(k, e.ID)
