@@ -26,7 +26,7 @@ func (u *UI) clearNetWork(net string) {
 		if w.Chat != nil && w.Chat.Net == net {
 			w.Loading, w.Loaded = false, false
 			for _, it := range w.Items {
-				if it.Msg != nil && it.Msg.Media != nil && it.Msg.Media.State == model.MediaLoading && it.Msg.Media.Path == "" {
+				if it.Msg != nil && it.Msg.Media != nil && it.Msg.Media.State == model.MediaLoading && (it.Msg.Media.Path == "" || it.Msg.Media.Loc == nil) {
 					it.Msg.Media.State = model.MediaNone
 				}
 			}

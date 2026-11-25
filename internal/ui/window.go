@@ -2,6 +2,7 @@ package ui
 
 import (
 	"cmp"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -180,6 +181,7 @@ func (w *Window) Update(m *model.Msg) bool {
 				refreshMedia(it.Msg.Media, m.Media)
 				m.Media = it.Msg.Media // keeps the media already loaded
 			}
+			keepSent(it.Msg.Media, m.Media)
 			m.More = keepMore(it.Msg.More, m.More)
 			it.Msg, it.lines = m, nil
 			w.syncParts()
@@ -187,6 +189,19 @@ func (w *Window) Update(m *model.Msg) bool {
 		}
 	}
 	return false
+}
+
+// keepSent : the real media of a send takes the file that went out, when the
+// placeholder kept its path (sendPath) and the network holds the same bytes:
+// a file of 50 MB just sent is not downloaded again to be played. A file
+// changed or gone since the send is downloaded as any other.
+func keepSent(pend, real *model.Media) {
+	if pend == nil || real == nil || pend.Loc != nil || pend.Path == "" || real.Path != "" {
+		return
+	}
+	if st, err := os.Stat(pend.Path); err == nil && st.Size() == real.Size {
+		real.Path = pend.Path
+	}
 }
 
 // mediaIdent : what tells two media of the same message apart without
@@ -319,6 +334,7 @@ func (w *Window) Sent(tmpID int64, id int, errText string) bool {
 				if w.Sel == pend {
 					w.Sel = nil
 				}
+				keepSent(pend.Msg.Media, it.Msg.Media)
 				w.Items = slices.Delete(w.Items, k, k+1)
 				return true
 			}

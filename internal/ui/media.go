@@ -210,7 +210,14 @@ func (u *UI) startDL(md *model.Media) {
 	d := u.dls[md]
 	md.State = model.MediaLoading
 	u.invalidateMedia(md)
-	d.b.Download(u.backendContext(d.b), md, d.path)
+	// The file that went out (keepSent) is still there, whole: the backend
+	// finds it and downloads nothing. d.path stays the one of download_dir,
+	// so downloaded() leaves the time of the file of the user alone.
+	path := d.path
+	if st, err := os.Stat(md.Path); md.Path != "" && err == nil && st.Size() == md.Size {
+		path = md.Path
+	}
+	d.b.Download(u.backendContext(d.b), md, path)
 }
 
 // filePath : where the file of md, the media of m or its larger variant

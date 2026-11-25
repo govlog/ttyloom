@@ -10,6 +10,10 @@
 - **Voice messages and audio files play from their label**: on Telegram and Discord, a voice message or an audio file now shows a player in its label, `[▶ ▁▂▅█▇▃▁▂ 0:06]`, with its waveform: the one Telegram sends, or one that ffmpeg computes in the sandbox from the downloaded file. A click on ▶, or `l` on the selected message, plays and pauses; a click on the wave seeks there; `s` stops. The part played lights up and the time counts, and the label keeps its width, so the line does not move. While a sound plays or waits in pause, a segment of the status bar shows it in every window, `[⏸ ■ Alice 0:02/0:06]`: a click on ⏸ pauses, a click on ■ stops. One sound plays at a time; it plays on when you switch windows, and stops when its message is deleted or ttyloom exits. The sound plays through mpv, with no video and no window, else ffplay, else the desktop player, as `o` does; mpv uses your `mpv.conf` but not your mpv scripts. On Discord, a voice message and an audio attachment, until now plain files, show the player too. Discord gives no length for them: with ffmpeg, such a file under `auto_media_max_kb` downloads by itself, so that its wave and its length show before the first play (`auto_media_max_kb = 0` turns that off). A sound with no known length shows `-:--`. IRC has no media.
 - **▶ on video labels**: the label of a video now starts with a ▶; a click on it does what `l` does (mpv over the whole terminal, or silent playback in the conversation), and it shows ⏸ while the video plays in the conversation.
 
+### Fixed
+
+- **A file you sent is not downloaded again**: to play or open a video or a document sent from here, ttyloom now uses the file that went out, as long as it is still on the disk with the same size; before, it downloaded the file back into `download_dir`. A photo, which the network compresses again, and a pasted image still download.
+
 ## v0.18-beta — 2026-11-19
 
 ### Added

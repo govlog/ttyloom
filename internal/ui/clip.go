@@ -342,6 +342,9 @@ func (u *UI) sendPath(chat *model.Chat, path, caption string, tmp bool) {
 	w := u.winFor(chat) // the receipt lands there, never in a search window
 	m := u.pendingMsg(chat, caption)
 	m.Media = placeholderMedia(path, photo)
+	if !photo && !tmp { // the file stays and goes out as it is: keepSent hands it to the echo
+		m.Media.Path = path
+	}
 	u.insertPending(w, m)
 	if photo {
 		b.SendPhoto(u.backendContext(b), chat, path, caption, tmp, m.TmpID)

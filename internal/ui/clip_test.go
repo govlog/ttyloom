@@ -195,6 +195,44 @@ func TestSendPathPending(t *testing.T) {
 	}
 }
 
+// TestSentFileIsNotDownloadedAgain : a file sent from here is still on the
+// disk — playing it must not download it again (50 MB sent, 50 MB fetched
+// back). Whichever comes first of the receipt and the echo, the download of
+// the real media asks the backend for the local file, which it finds there.
+func TestSentFileIsNotDownloadedAgain(t *testing.T) {
+	for _, echoFirst := range []bool{false, true} {
+		path := filepath.Join(t.TempDir(), "clip.mp4")
+		if err := os.WriteFile(path, []byte("0123456789"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		c := &model.Chat{Net: netTelegram, ID: 7, Title: "alice"}
+		b := &fakeBackend{}
+		u := &UI{ws: NewWindows(), agg: &Window{}, cfg: &config.Config{DownloadDir: t.TempDir()},
+			chats: map[model.ChatKey]*model.Chat{c.Key(): c},
+			self:  map[string]selfInfo{netTelegram: {ID: 10, Name: "moi"}},
+			nets:  map[string]model.Backend{netTelegram: b}}
+		w := u.ws.New(false)
+		w.Chat = c
+
+		u.sendPath(c, path, "", false)
+		tmpID := w.Items[0].Msg.TmpID
+		echo := &model.Msg{Net: netTelegram, ChatID: 7, ID: 55, Out: true,
+			Media: &model.Media{Kind: model.MediaVideo, Size: 10, Ext: ".mp4", Loc: "loc"}}
+		if echoFirst {
+			w.Upsert(echo)
+			w.Sent(tmpID, 55, "")
+		} else {
+			w.Sent(tmpID, 55, "")
+			w.Upsert(echo)
+		}
+		u.download(echo)
+
+		if len(b.downloads) != 1 || b.downloads[0] != path {
+			t.Fatalf("echo first %v: download asked at %q, want the file sent %q", echoFirst, b.downloads, path)
+		}
+	}
+}
+
 // TestSendPathRoutedWindow : sent from a /search result, the pending line
 // lands in the window of the chat — the only one the send receipt reaches —
 // and the status bar says where it went, since that window is not the one on
