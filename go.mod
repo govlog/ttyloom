@@ -8,7 +8,7 @@ require (
 	github.com/diamondburned/arikawa/v3 v3.6.1-0.20260518050745-b430932b3ee1
 	github.com/diamondburned/ningen/v3 v3.0.1-0.20260306213430-5a08d3a709b4
 	github.com/ergochat/irc-go v0.7.0
-	github.com/gorilla/websocket v1.5.3
+	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/gotd/contrib v0.26.0
 	github.com/gotd/log v0.1.0
 	github.com/gotd/td v0.166.1

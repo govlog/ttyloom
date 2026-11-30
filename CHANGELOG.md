@@ -11,6 +11,10 @@
 - **▶ on video labels**: the label of a video now starts with a ▶; a click on it does what `l` does (mpv over the whole terminal, or silent playback in the conversation), and it shows ⏸ while the video plays in the conversation.
 - **`/hide` a message by its text**: `/hide <regex>` hides, in every window and on every network, the messages of others whose text matches the regex: `/hide ^\.\.\.$` and the messages that are just `...` are gone. A hidden message is not drawn and counts for nothing: no unread, no bell, no notification; hooks still see it. Your own messages, service lines and a media with no caption never hide. `/hide` alone lists the patterns, `/unhide <regex>` removes one and its messages show again. Saved in `hidden.toml`; the network is not told. `/hi` no longer opens `/history`: `/hist` does.
 
+### Changed
+
+- **Dependencies**: `gorilla/websocket` moves from v1.5.3 to the commit of its main branch that fixes GO-2026-6278 (the mask of the frames a client sends came from `math/rand`); no tagged version holds the fix. Its diff was read before the update. ttyloom was not at risk: its WebSocket connections, all to Discord, go through TLS, where this mask protects nothing.
+
 ### Fixed
 
 - **A file you sent is not downloaded again**: to play or open a video or a document sent from here, ttyloom now uses the file that went out, as long as it is still on the disk with the same size; before, it downloaded the file back into `download_dir`. A photo, which the network compresses again, and a pasted image still download.

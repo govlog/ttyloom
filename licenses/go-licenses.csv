@@ -10,7 +10,7 @@ github.com/go-faster/errors,https://github.com/go-faster/errors/blob/v0.8.0/LICE
 github.com/go-faster/jx,https://github.com/go-faster/jx/blob/v1.2.0/LICENSE,MIT
 github.com/go-faster/xor,https://github.com/go-faster/xor/blob/v1.0.0/LICENSE,BSD-3-Clause
 github.com/gorilla/schema,https://github.com/gorilla/schema/blob/v1.4.1/LICENSE,BSD-3-Clause
-github.com/gorilla/websocket,https://github.com/gorilla/websocket/blob/v1.5.3/LICENSE,BSD-2-Clause
+github.com/gorilla/websocket,https://github.com/gorilla/websocket/blob/d67f41855da4/LICENSE,BSD-2-Clause
 github.com/gotd/contrib/middleware/floodwait,https://github.com/gotd/contrib/blob/v0.26.0/LICENSE,MIT
 github.com/gotd/ige,https://github.com/gotd/ige/blob/v0.3.0/LICENSE,MIT
 github.com/gotd/log,https://github.com/gotd/log/blob/v0.1.0/LICENSE,Apache-2.0

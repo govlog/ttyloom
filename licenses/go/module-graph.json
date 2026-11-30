@@ -211,8 +211,8 @@
   },
   {
     "Path": "github.com/gorilla/websocket",
-    "Version": "v1.5.3",
-    "Sum": "h1:saDtZ6Pbx/0u+bgYQ3q96pZgCzfhKXGPqt7kZ72aNNg="
+    "Version": "v1.5.4-0.20240701034025-d67f41855da4",
+    "Sum": "h1:PYKzliEgITjLJoJqbV90S0YRaG8LNAsICH6fp6MApC0="
   },
   {
     "Path": "github.com/gotd/contrib",

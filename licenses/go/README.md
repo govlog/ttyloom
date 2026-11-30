@@ -26,7 +26,7 @@ Original texts and checksums are recorded in [manifest.json](manifest.json). Kee
 | `github.com/go-faster/yaml` | `v0.4.6` | declared; not imported on this platform | [AUTHORS](github.com/go-faster/yaml@v0.4.6/AUTHORS), [LICENSE-APACHE](github.com/go-faster/yaml@v0.4.6/LICENSE-APACHE), [LICENSE-MIT](github.com/go-faster/yaml@v0.4.6/LICENSE-MIT), [NOTICE](github.com/go-faster/yaml@v0.4.6/NOTICE), [License](github.com/go-faster/yaml@v0.4.6/testdata/yaml_suite/License) |
 | `github.com/google/uuid` | `v1.6.0` | declared; not imported on this platform | [LICENSE](github.com/google/uuid@v1.6.0/LICENSE) |
 | `github.com/gorilla/schema` | `v1.4.1` | application or tests | [LICENSE](github.com/gorilla/schema@v1.4.1/LICENSE) |
-| `github.com/gorilla/websocket` | `v1.5.3` | application or tests | [AUTHORS](github.com/gorilla/websocket@v1.5.3/AUTHORS), [LICENSE](github.com/gorilla/websocket@v1.5.3/LICENSE) |
+| `github.com/gorilla/websocket` | `v1.5.4-0.20240701034025-d67f41855da4` | application or tests | [AUTHORS](github.com/gorilla/websocket@v1.5.4-0.20240701034025-d67f41855da4/AUTHORS), [LICENSE](github.com/gorilla/websocket@v1.5.4-0.20240701034025-d67f41855da4/LICENSE) |
 | `github.com/gotd/contrib` | `v0.26.0` | application or tests | [LICENSE](github.com/gotd/contrib@v0.26.0/LICENSE), [LICENSE](github.com/gotd/contrib@v0.26.0/http_range/LICENSE) |
 | `github.com/gotd/ige` | `v0.3.0` | application or tests | [LICENSE](github.com/gotd/ige@v0.3.0/LICENSE) |
 | `github.com/gotd/log` | `v0.1.0` | application or tests | [LICENSE](github.com/gotd/log@v0.1.0/LICENSE) |
