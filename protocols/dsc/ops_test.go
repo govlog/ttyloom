@@ -34,11 +34,39 @@ func TestCustoms(t *testing.T) {
 		"it`s :wave:":         "it`s <a:wave:78>",
 		"\\`:wave:\\` :wave:": "\\`<a:wave:78>\\` <a:wave:78>",
 	} {
-		if got := c.customs(in, 9); got != want {
-			t.Fatalf("customs(%q) = %q, want %q", in, got, want)
+		if got := c.markup(in, 9); got != want {
+			t.Fatalf("markup(%q) = %q, want %q", in, got, want)
 		}
 	}
-	if got := c.customs(":emoji_7:", 0); got != ":emoji_7:" {
+	if got := c.markup(":emoji_7:", 0); got != ":emoji_7:" {
+		t.Fatalf("customs outside a guild = %q, want the text as typed", got)
+	}
+}
+
+// A typed "@username" of a member goes out as <@id>: Discord leaves a plain
+// "@name" as text, nobody is notified.
+func TestMentionsOut(t *testing.T) {
+	c := dmState(t)
+	for _, u := range []discord.User{{ID: 41, Username: "bob"}, {ID: 42, Username: "bob.smith"}, {ID: 43, Username: "ma2thias"}} {
+		if err := c.state().Cabinet.MemberSet(9, &discord.Member{User: u}, false); err != nil {
+			t.Fatalf("member of the test: %s", err)
+		}
+	}
+	for in, want := range map[string]string{
+		"salut @bob et @Bob.Smith ; ça va ?": "salut <@41> et <@42> ; ça va ?",
+		"tout comme @ma2thias :/":            "tout comme <@43> :/",
+		"j'avais oublié @bob.":               "j'avais oublié <@41>.",
+		// Not a member, glued to a word (a mail address), escaped, in code.
+		"@inconnu @bobby @bob.x": "@inconnu @bobby @bob.x",
+		"me@bob.fr \\@bob":       "me@bob.fr \\@bob",
+		"`@bob` @bob @everyone":  "`@bob` <@41> @everyone",
+		"(@bob), @bob!":          "(<@41>), <@41>!",
+	} {
+		if got := c.markup(in, 9); got != want {
+			t.Fatalf("markup(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := c.markup("@bob", 0); got != "@bob" {
 		t.Fatalf("customs outside a guild = %q, want the text as typed", got)
 	}
 }

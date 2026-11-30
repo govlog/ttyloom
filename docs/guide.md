@@ -1330,8 +1330,10 @@ Arrows or the wheel choose, Tab, Enter or a click inserts, and Escape closes.
 The `@username` is inserted and sent (on IRC the bare nick), without the `★`
 admin mark or the `(me)` suffix the box shows; a member with no username is
 inserted as `@Name` and sent as a mention by id, so the person is notified all
-the same. Spell correction and mention completion work without leaving the
-conversation.
+the same. In a Discord server, the `@username` of a member that ttyloom has
+seen goes out as a mention by id too, typed by hand or inserted: Discord
+leaves a plain `@username` as text. Spell correction and mention completion
+work without leaving the conversation.
 
 Typing `:` then a letter opens emoji suggestions, with their shortcode:
 GitHub and Slack ones (`:+1:`, `:tada:`, `:joy:`) and one made from each

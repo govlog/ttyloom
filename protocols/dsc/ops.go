@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/diamondburned/arikawa/v3/api"
 	"github.com/diamondburned/arikawa/v3/discord"
@@ -103,7 +105,7 @@ func (c *Client) send(ctx context.Context, name string, chat *model.Chat, tmpID 
 		ev := model.EvSent{ChatID: chat.ID, TmpID: tmpID}
 		defer c.Guard(name, func(err string) { c.Post(model.EvSent{ChatID: chat.ID, TmpID: tmpID, Err: err}) })
 		chID, guild := ids(chat)
-		data.Content = c.customs(data.Content, guild)
+		data.Content = c.markup(data.Content, guild)
 		m, err := c.rest(ctx).SendMessageComplex(chID, data)
 		switch {
 		case err != nil:
@@ -197,8 +199,8 @@ func (c *Client) upload(ctx context.Context, chat *model.Chat, path, caption str
 		if st, err := f.Stat(); err == nil {
 			size = st.Size()
 		}
-		chID, _ := ids(chat)
-		m, err := c.rest(ctx).SendMessageComplex(chID, api.SendMessageData{Content: caption,
+		chID, guild := ids(chat)
+		m, err := c.rest(ctx).SendMessageComplex(chID, api.SendMessageData{Content: c.markup(caption, guild),
 			Files: []sendpart.File{{Name: filepath.Base(path), Reader: c.upReader(f, filepath.Base(path), size)}}})
 		if err != nil {
 			fail(err.Error()) // the file stays: the send can be tried again
@@ -246,8 +248,10 @@ func (p *upProgress) Read(b []byte) (int, error) {
 // reCustom : ":name:" as typed, the shape of a custom emoji name.
 var reCustom = regexp.MustCompile(`:([A-Za-z0-9_~]+):`)
 
-// customs turns every ":name:" the guild knows as a custom emoji into the
-// <:name:id> Discord shows as the image — the mirror of parse. An unknown
+// markup turns the typed text into what Discord reads — the mirror of parse:
+// every ":name:" the guild knows as a custom emoji into the <:name:id> shown
+// as the image, every "@username" of a member into the <@id> of a mention (a
+// plain "@username" stays text on Discord, nobody is notified). An unknown
 // name stays text, and outside a guild nothing changes. Inside code Discord
 // shows <:name:id> as it is: the text there stays as typed. A run of
 // backticks opens code and the next run of the same length closes it (a
@@ -255,16 +259,23 @@ var reCustom = regexp.MustCompile(`:([A-Za-z0-9_~]+):`)
 // text.
 // ponytail: the emojis of the other guilds are not looked at; add them when
 // somebody with Nitro asks.
-func (c *Client) customs(text string, guild discord.GuildID) string {
-	if !guild.IsValid() || !strings.Contains(text, ":") {
+func (c *Client) markup(text string, guild discord.GuildID) string {
+	if !guild.IsValid() {
 		return text
 	}
-	es, err := c.state().Cabinet.Emojis(guild)
-	if err != nil || len(es) == 0 {
+	var es []discord.Emoji
+	if strings.Contains(text, ":") {
+		es, _ = c.state().Cabinet.Emojis(guild) // not cached: none
+	}
+	var users map[string]discord.UserID
+	if strings.Contains(text, "@") {
+		users = c.usernames(guild)
+	}
+	if len(es) == 0 && len(users) == 0 {
 		return text
 	}
 	sub := func(s string) string {
-		return reCustom.ReplaceAllStringFunc(s, func(m string) string {
+		s = reCustom.ReplaceAllStringFunc(s, func(m string) string {
 			name := m[1 : len(m)-1]
 			for _, e := range es {
 				if e.Name == name {
@@ -273,6 +284,7 @@ func (c *Client) customs(text string, guild discord.GuildID) string {
 			}
 			return m
 		})
+		return mentionIDs(s, users)
 	}
 	var b strings.Builder
 	from := 0 // start of the text not written yet
@@ -296,6 +308,57 @@ func (c *Client) customs(text string, guild discord.GuildID) string {
 		}
 	}
 	b.WriteString(sub(text[from:]))
+	return b.String()
+}
+
+// reMention : "@name" as typed, the characters of a Discord username.
+var reMention = regexp.MustCompile(`@[\w.]+`)
+
+// usernames : the members of the guild cache by username, in lower case.
+// ponytail: a member the cache never saw (not in the member list, never
+// spoke) stays text; ask the gateway first (MemberState.SearchMember) when
+// that happens.
+func (c *Client) usernames(guild discord.GuildID) map[string]discord.UserID {
+	ms, err := c.state().Cabinet.Members(guild)
+	if err != nil {
+		return nil
+	}
+	out := make(map[string]discord.UserID, len(ms))
+	for _, m := range ms {
+		if m.User.Username != "" {
+			out[strings.ToLower(m.User.Username)] = m.User.ID
+		}
+	}
+	return out
+}
+
+// mentionIDs turns every "@username" of users into <@id>, the case ignored.
+// The dots that end a sentence are not part of the name; an "@" glued to a
+// word (a mail address) or escaped stays text.
+func mentionIDs(s string, users map[string]discord.UserID) string {
+	if len(users) == 0 {
+		return s
+	}
+	var b strings.Builder
+	from := 0 // start of the text not written yet
+	for _, m := range reMention.FindAllStringIndex(s, -1) {
+		if r, _ := utf8.DecodeLastRuneInString(s[:m[0]]); r == '\\' || r == '_' || r == '.' || unicode.IsLetter(r) || unicode.IsDigit(r) {
+			continue
+		}
+		name := s[m[0]+1 : m[1]]
+		id, ok := users[strings.ToLower(name)]
+		if !ok {
+			name = strings.TrimRight(name, ".")
+			id, ok = users[strings.ToLower(name)]
+		}
+		if !ok {
+			continue
+		}
+		b.WriteString(s[from:m[0]])
+		b.WriteString(id.Mention())
+		from = m[0] + 1 + len(name)
+	}
+	b.WriteString(s[from:])
 	return b.String()
 }
 
@@ -337,7 +400,7 @@ func (c *Client) edit(ctx context.Context, name string, chat *model.Chat, id int
 		ev := model.EvEdited{ChatID: chat.ID, ID: id}
 		defer c.Guard(name, func(err string) { c.Post(model.EvEdited{ChatID: chat.ID, ID: id, Err: err}) })
 		chID, guild := ids(chat)
-		text = c.customs(text, guild)
+		text = c.markup(text, guild)
 		_, err := c.rest(ctx).EditMessageComplex(chID, discord.MessageID(id),
 			api.EditMessageData{Content: option.NewNullableString(text)})
 		if err != nil {

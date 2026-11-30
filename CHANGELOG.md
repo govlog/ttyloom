@@ -14,6 +14,7 @@
 ### Fixed
 
 - **A file you sent is not downloaded again**: to play or open a video or a document sent from here, ttyloom now uses the file that went out, as long as it is still on the disk with the same size; before, it downloaded the file back into `download_dir`. A photo, which the network compresses again, and a pasted image still download.
+- **A typed `@username` notifies on Discord**: in a server, the `@username` of a member, typed by hand or inserted by the suggestions, now goes out as a real mention, in a message, an edit and the caption of a file; before, Discord got plain text and nobody was notified. The case does not matter, and a dot that ends the sentence is not taken for a part of the name. `\@name`, a mail address and the text inside code stay as typed. A member that ttyloom has not seen yet stays text, and so does a role; a private or group conversation is not changed. Telegram resolves `@username` by itself; IRC has no mentions.
 
 ## v0.18-beta — 2026-11-19
 
