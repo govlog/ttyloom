@@ -51,6 +51,10 @@ type Item struct {
 	Text  []render.Line
 	w     int
 	lines []render.Line
+	// hideGen, hideText, hid : the last verdict of /hide on Msg (Item.hidden).
+	hideGen  uint64
+	hideText string
+	hid      bool
 }
 
 type Window struct {
@@ -644,12 +648,16 @@ func (w *Window) trim() {
 // selectable : a shown message, neither a sys item nor a service message.
 func selectable(it *Item) bool { return it.Msg != nil && it.Msg.Service == "" }
 
-// shown : the item is drawn — Filter (/net on the aggregate) keeps it, and a
-// part of a deleted message shows only with its content (Reveal). The walks
-// over w.Items (selection, last message of mine) go through it: a message the
-// user cannot see is no target for an edit or a reaction.
+// shown : the item is drawn — Filter (/net on the aggregate) keeps it, no
+// /hide pattern matches it, and a part of a deleted message shows only with
+// its content (Reveal). The walks over w.Items (selection, last message of
+// mine) go through it: a message the user cannot see is no target for an
+// edit or a reaction.
 func (w *Window) shown(it *Item) bool {
 	if it != nil && it.part && it.Msg.Deleted && !it.Reveal {
+		return false
+	}
+	if it != nil && it.hidden() {
 		return false
 	}
 	return it == nil || w.Filter == nil || it.Msg == nil || w.Filter(it.Msg)

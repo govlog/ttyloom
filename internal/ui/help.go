@@ -50,6 +50,8 @@ var helpTopics = []topic{
 	{"/hooks", "help_hooks", "chats"},
 	{"/mute", "help_mute", "chats"},
 	{"/unmute", "help_unmute", "chats"},
+	{"/hide", "help_hide", "chats"},
+	{"/unhide", "help_unhide", "chats"},
 	{"/history", "help_history", "chats"},
 	{"/search", "help_search", "chats"},
 	{"/whois", "help_whois", "chats"},

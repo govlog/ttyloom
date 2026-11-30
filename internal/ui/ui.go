@@ -1620,10 +1620,11 @@ func (u *UI) newMessage(e model.EvNewMessage) {
 	if added {
 		u.logMsg(w, &m)
 	}
-	u.agg.Upsert(&m) // same pointer: edits, deletes and reactions follow
+	u.agg.Upsert(&m)        // same pointer: edits, deletes and reactions follow
+	hidden := hiddenMsg(&m) // /hide: never shown, so never counted nor signalled
 	if added && !m.Out {
 		for _, x := range u.ws.List { // a window in query on the chat (/q) shows its replies too
-			if x != w && x.Target != nil && x.Target.Key() == chat.Key() {
+			if x != w && x.Target != nil && x.Target.Key() == chat.Key() && !hidden {
 				x.AddEcho(&m)
 			}
 		}
@@ -1635,7 +1636,7 @@ func (u *UI) newMessage(e model.EvNewMessage) {
 	if added && m.Mentioned {
 		chat.UnreadMentions = true // read on the server with the window (markRead)
 	}
-	if added && !m.Out {
+	if added && !m.Out && !hidden {
 		// A muted chat counts its unread messages and nothing more.
 		hot := (chat.Kind == model.ChatUser || u.mentioned(chat, &m)) && !u.isMuted(chat)
 		if !seen { // shown and read in the aggregate too: no bell either

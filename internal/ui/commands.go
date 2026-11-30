@@ -21,7 +21,7 @@ var aliases = map[string]string{
 	"de":     "debug", // /de was /debug before /demo
 }
 
-var commandNames = []string{"/window", "/close", "/query", "/join", "/new", "/msg", "/me", "/shrug", "/poll", "/keyboard", "/menu", "/away", "/chats", "/networks", "/hooks", "/net", "/fold", "/mute", "/unmute", "/history",
+var commandNames = []string{"/window", "/close", "/query", "/join", "/new", "/msg", "/me", "/shrug", "/poll", "/keyboard", "/menu", "/away", "/chats", "/networks", "/hooks", "/net", "/fold", "/mute", "/unmute", "/hide", "/unhide", "/history",
 	"/search", "/whois", "/rename", "/unrename", "/note", "/unnote", "/alias", "/unalias", "/open", "/view", "/send", "/theme", "/demo", "/set", "/clear", "/log", "/debug", "/emoji", "/gif", "/sticker", "/media", "/files", "/help", "/quit"}
 
 // cmdNames : the commands valid now. general resolve first by prefix, then
@@ -204,6 +204,8 @@ func (u *UI) command(name string, args []string, text string) {
 		u.foldCmd(w, text)
 	case "mute", "unmute":
 		u.muteCmd(w, text, name == "mute")
+	case "hide", "unhide":
+		u.hideCmd(w, text, name == "hide")
 	case "alias":
 		u.aliasCmd(w, text)
 	case "unalias":

@@ -64,6 +64,11 @@ func newUI(ctx context.Context, cancel context.CancelFunc, t *term.Term, cfg *co
 	} else {
 		u.muted, u.mutedSecs = m, secs
 	}
+	pats, err := loadHidden(hiddenPath())
+	if err != nil { // the valid patterns stay
+		u.status0(i18n.T("hide_error", err))
+	}
+	setHidePats(pats)
 	if a, err := loadCmdAliases(cmdAliasPath()); err != nil {
 		u.status0(i18n.T("alias_error", err)) // unreadable file: no alias
 	} else {

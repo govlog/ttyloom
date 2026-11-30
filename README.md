@@ -211,6 +211,7 @@ Review `download_dir` and `log_dir` in that configuration. Caches written with e
 | Files sent and received, by person, in every conversation | Ctrl+D or `/files` |
 | Copy the image or the path of a file, send it on, open it | Click its label or right-click its picture |
 | Mute or unmute a conversation | `/mute` / `/unmute` |
+| Hide the messages that match a regex, everywhere | `/hide ^\.\.\.$` / `/unhide ^\.\.\.$` |
 | Pin or unpin a message (banner at the top) | `n` or the right-click menu; click the banner to jump |
 | Local note in the same banner | `/note text` / `/unnote` |
 | Your own command, its removal | `/alias ver /ctcp version` then `/ver nick` / `/unalias ver` |
