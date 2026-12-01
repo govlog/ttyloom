@@ -12,7 +12,7 @@
 
 <p align="center"><sub>Fully vibe-coded: the code, the tests and the documentation were written by <a href="https://claude.com/claude-code">Claude Code</a>.</sub></p>
 
-![TTYloom: Telegram messages, Discord channels, replies, reactions, an inline GIF and one tab per network](docs/screenshots/main.svg)
+![TTYloom, animated: Telegram messages arrive with a reply and reactions, a GIF and a sticker play, then a Discord channel shows its own GIF](docs/screenshots/live.webp)
 
 ## Why “TTYloom”?
 
@@ -20,17 +20,19 @@
 
 ## Built for conversations
 
-- **Play videos in the terminal, with sound.** With mpv, `l` hands the whole terminal to mpv through the best output the terminal has — kitty graphics, sixel or text — with mpv's own keys; `q` comes back, and messages keep arriving meanwhile. Without mpv, FFmpeg plays it silently inside the conversation: `l` plays or pauses, `s` stops. Choose previews, hidden videos or autoplay.
+- **Play videos in the terminal, with sound.** With mpv, `l` (or a click on the ▶ of the label) hands the whole terminal to mpv through the best output the terminal has — kitty graphics, sixel or text — with mpv's own keys; `q` comes back, and messages keep arriving meanwhile. Without mpv, FFmpeg plays it silently inside the conversation: `l` plays or pauses, `s` stops. Choose previews, hidden videos or autoplay.
 - **Listen to voice messages from their label.** A voice message or an audio file shows its waveform in its label, `[▶ ▁▂▅█▇▃▁▂ 0:06]`: click ▶ (or press `l`) to play or pause, click the wave to seek, press `s` to stop. The part played lights up, and the status bar keeps pause and stop in reach from any window. The sound plays through mpv, else ffplay, else your desktop player.
 - **Open an image and explore it.** Click or press `v` for the built-in viewer. Zoom up to 8× with the wheel or `+`/`-`, **drag with the mouse to pan**, press `0` to fit again, and ←/→ to go to the previous or next media. [Viewer controls](docs/guide.md#viewer).
 - **Keep photos and GIFs in the flow.** Real pixels in Ghostty and kitty (kitty graphics), foot and xterm (sixel) and Terminology, Unicode half blocks elsewhere — [see the table](#pictures-in-your-terminal). `F5` shows images only on hover; `Ctrl+G` opens a searchable GIF picker whose previews play under the mouse, with a Stickers tab (Tab); `Ctrl+M` (or `/media`) browses every photo, video, GIF and file of a conversation, and `Ctrl+D` (or `/files`) every file sent and received, by person.
-- **Move between conversations your way.** Numbered windows, a draft in each, `/query`, `/join`, `/msg`, `/me`, and a cycle through unread windows. `F6` combines conversations in window 0.
-- **Make the sidebar work for you.** Fold networks and Discord servers, filter with `/net` or by typing over it, sort by recent activity, name or unread messages, split the windows into channels and direct messages, and drag the border to resize. The wheel switches between open conversations.
+- **See more than text.** A sticker shows under its message, and a video sticker plays. A link shows its title and its description, with a thumbnail on Telegram. Small profile photos sit beside the names and in the sidebar (kitty graphics). A Telegram location can show its OpenStreetMap map (`maps`, off by default: the tiles come from a third party).
+- **Move between conversations your way.** Numbered windows, a draft in each, `/query`, `/join`, `/msg`, `/me`, and a cycle through unread windows. `F6` combines conversations in window 0. The status bar lists the windows with something new, `[Act: 2(3),5(1)]`: click one to go to its first unread message.
+- **Make the sidebar work for you.** Fold networks and Discord servers, filter with `/net` or by typing over it, sort by recent activity, name or unread messages, split the windows into channels and direct messages, and drag the border to resize. The wheel switches between open conversations. `/rename` gives a conversation or a contact a name of your own, kept on your machine; `/mute discord:Gophers` silences a whole server.
 - **Find a message, then jump to it.** `Ctrl+F` searches locally; press it twice to search across networks. Click a reply’s quote to return to its original message, loading the surrounding history when needed.
-- **React without a detour.** A right-click menu with quick reactions, double-click 👍, replies, edits (`Ctrl+↑` walks your previous messages), custom Discord emojis and message details. `F3` shows members and presence; click a member to open a conversation.
+- **React without a detour.** A right-click menu with quick reactions, the ones you use most first, double-click 👍, replies, edits (`Ctrl+↑` walks your previous messages), custom Discord emojis and message details. When someone reacts to one of your messages, the reaction shows on the line of the conversation in the sidebar and in the status bar. On Telegram, ✓ and ✓✓ say what was read, and `i` says by whom in a group. `F3` shows members and presence; click a member to open a conversation.
 - **Give your draft some room.** Expand the multiline editor, paste a code block, complete an `@mention` or a `:shortcode:`, pick an emoji or paste an image with `Ctrl+V`. `Ctrl+B`, `Ctrl+I` and `Ctrl+U` style the draft in bold, italic and underline, sent as Discord Markdown, Telegram entities or mIRC codes. Optional Hunspell underlines misspellings; `Ctrl+R` offers corrections.
-- **Keep the useful little details.** Drag to select and copy text, without timestamps or nicks, preview themes live, show seconds in timestamps, spot the unread divider, and keep a local history cache. Typing indicators, focus-aware read state, configurable notifications that merge a burst into one, and `/mute` for a noisy conversation complete the flow.
+- **Keep the useful little details.** Drag to select and copy text, without timestamps or nicks, preview themes live, show seconds in timestamps, spot the unread divider, click or drag the scrollbar, and see your conversations and their history from the local cache before the network answers. Typing indicators, focus-aware read state, configurable notifications that merge a burst into one, and `/mute` for a noisy conversation complete the flow.
 - **Answer with your own programs.** Hooks run a script when a message matches a network, a chat, a sender or a pattern; its output is sent, proposed in the input line or shown. [Hooks](docs/hooks.md).
+- **Stay careful with what strangers send.** A video, an animated picture or a sound from a peer goes to FFmpeg in a sandbox: limits on memory and CPU, `no_new_privs` and, on a kernel with Landlock, nothing to read but its libraries and the one file it decodes, nothing to write and no connection to open. A small file that claims a huge image is not decoded by itself. Control characters are removed from every remote text, and a link whose text hides its target asks before it opens. The Discord token and an IRC password can come from a command of your password manager (`token_cmd`, `nickserv_password_cmd`). [The sandbox](docs/guide.md#media) · [Security policy](SECURITY.md).
 - **A demo at start, in the spirit of the 90s.** Tunnel, fire, a glass cube, a morphing torus, copper bars and Matrix rain around the TTYLOOM logo, in ASCII over your chat, until you press a key. `/demo` plays it again, `/set intro off` turns it off, `/set screensaver 1h` makes it a screensaver. [Start demo](docs/guide.md#start-demo).
 - **Switch languages while chatting.** French and English interface: `/set lang fr` or `/set lang en` applies immediately.
 
@@ -38,10 +40,10 @@ Capabilities depend on the network. Unsupported actions are hidden.
 
 | Network | Available now | Limits |
 | --- | --- | --- |
-| Telegram | User and bot login, DMs, groups, channels, media, search, reactions, pinned messages, read state, bot buttons, bot keyboards and command menus, polls | Bot mode receives new messages; no account history or dialog list. Web app, game and payment buttons are not supported; no quiz creation |
-| Discord | User accounts, DMs, group DMs, server text channels, media, search, reactions, pinned messages, GIFs | No threads, forums, voice, read receipts or bot-account mode |
+| Telegram | User and bot login, DMs, groups, channels, media, voice messages, GIFs, stickers, search, reactions, forwards, pinned messages, read state, bot buttons, bot keyboards and command menus, polls | Bot mode receives new messages; no account history or dialog list. Web app, game and payment buttons are not supported; no quiz creation |
+| Discord | User accounts, DMs, group DMs, server text channels, media, voice messages, GIFs, stickers, custom emojis, search, reactions, forwards, pinned messages | No threads, forums, voice, read receipts or bot-account mode |
 | WhatsApp | Planned | No implementation yet |
-| IRC | As many networks as wanted, no bouncer: channels, private chats, `/whois`, members, mIRC styles, DCC SEND/GET | No history on the server (the disk cache is the scrollback); no edits, reactions, pinned messages, read receipts, search, GIFs or media browser; no DCC resume or DCC CHAT |
+| IRC | As many networks as wanted, no bouncer: channels, private chats, SASL or NickServ login, `/whois`, members, mIRC styles, DCC SEND/GET | No history on the server (the disk cache is the scrollback); no edits, reactions, pinned messages, read receipts, search, GIFs or media browser; no DCC resume or DCC CHAT |
 
 Discord user-token access is unsupported by Discord and can lead to account suspension. Read the [authentication guide](docs/authentication.md#discord) before enabling it.
 
@@ -61,15 +63,17 @@ Without mpv, FFmpeg plays videos silently inside the conversation, in kitty grap
 ## Take a look
 
 <table>
-<tr><td width="50%"><img src="docs/screenshots/discord.svg" alt="Discord conversation in TTYloom"></td><td width="50%"><img src="docs/screenshots/search.svg" alt="Search results from Telegram and Discord"></td></tr>
+<tr><td width="50%"><img src="docs/screenshots/files.webp" alt="Animated: a PDF, a voice message, a picture and a poll arrive; the menu of the file opens, the voice message plays, a vote goes in, then Ctrl+D lists the files"></td><td width="50%"><img src="docs/screenshots/gifs.webp" alt="Animated: Ctrl+G opens the GIF picker, Tab shows the stickers, a search fills the grid and Enter sends a GIF"></td></tr>
+<tr><td align="center">Files, voice messages and polls; Ctrl+D lists the files</td><td align="center">Ctrl+G opens the GIF picker, Tab its stickers</td></tr>
+<tr><td><img src="docs/screenshots/discord.svg" alt="Discord conversation in TTYloom"></td><td><img src="docs/screenshots/search.svg" alt="Search results from Telegram and Discord"></td></tr>
 <tr><td align="center">Discord, with the same windows and shortcuts</td><td align="center">Search across networks with Ctrl+F twice</td></tr>
-<tr><td><img src="docs/screenshots/gifs.svg" alt="GIF picker with landscape previews"></td><td><img src="docs/screenshots/members.svg" alt="Group members and contextual actions"></td></tr>
-<tr><td align="center">Ctrl+G opens the GIF picker</td><td align="center">F3 opens the member list</td></tr>
+<tr><td><img src="docs/screenshots/main.svg" alt="TTYloom: Telegram messages, Discord channels, replies, reactions, an inline GIF and one tab per network"></td><td><img src="docs/screenshots/members.svg" alt="Group members and contextual actions"></td></tr>
+<tr><td align="center">Every network in one window</td><td align="center">F3 opens the member list</td></tr>
 <tr><td colspan="2"><img src="docs/screenshots/tabs.svg" alt="Tabs per network on the status line, an IRC channel and a WHOIS answer"></td></tr>
 <tr><td colspan="2" align="center">Tab per network with F9, IRC channel and WHOIS</td></tr>
 </table>
 
-These frames use **the actual UI renderer with fictional data** and the Catppuccin Mocha palette. PNG previews come from its kitty output; GIF screenshots are still frames. GIF tiles are frames of real results of the Discord and Telegram GIF searches.
+The animated pictures show **the real client on a scripted demo network**, filmed in kitty: the people and the messages are fictional, the GIF clips and the stickers are real results of the Discord and Telegram pickers and belong to their authors. The still frames use the actual UI renderer with fictional data; their PNG previews come from its kitty output. All use the Catppuccin Mocha palette.
 
 ## Documentation
 
@@ -122,7 +126,7 @@ go build -trimpath -o ttyloom ./cmd/ttyloom
 | Optional tool | Enables |
 | --- | --- |
 | `mpv` | Video playback with sound over the whole terminal (kitty graphics, sixel or text); voice messages and audio files |
-| `ffmpeg` and `ffprobe` | Video previews, silent inline playback, animated WebP, video metadata, the waveform of a voice message or an audio file when the network sends none |
+| `ffmpeg` and `ffprobe` (run in a sandbox) | Video previews, silent inline playback, animated WebP, video stickers, video metadata, the waveform of a voice message or an audio file when the network sends none |
 | `ffplay` (part of FFmpeg) | Voice messages and audio files when mpv is missing |
 | `wl-clipboard` (`wl-paste`, `wl-copy`) or `xclip` | Clipboard text and image paste, image copy from the viewer (`c`) |
 | `notify-send` | Desktop notifications |
@@ -166,7 +170,7 @@ token_cmd = "pass show discord/token"
 
 ### IRC
 
-Type `/irc add` in TTYloom: a form asks for the name, host (← → pick Libera.Chat, OFTC, EFnet, DALnet, Undernet, IRCnet, QuakeNet, Rizon, hackint and more, ports filled in), port, TLS, nick, user, real name and NickServ password, then writes an `[[irc]]` table at the end of `config.toml` and connects. No bouncer, no helper program; as many networks as you like, each one a section of the sidebar; `/irc delete <name>` removes one. Rooms joined with `/join`, with their key, are remembered and joined again at the next start. `/dcc send <nick> <path>` and `/dcc get` transfer files straight between clients.
+Type `/irc add` in TTYloom: a form asks for the name, host (← → pick Libera.Chat, OFTC, EFnet, DALnet, Undernet, IRCnet, QuakeNet, Rizon, hackint and more, ports filled in), port, TLS, nick, user, real name and NickServ password, then writes an `[[irc]]` table at the end of `config.toml` and connects. No bouncer, no helper program; as many networks as you like, each one a section of the sidebar; `/irc delete <name>` removes one. The password logs in with SASL when the server offers it, with NickServ otherwise. Rooms joined with `/join`, with their key, are remembered and joined again at the next start. `/dcc send <nick> <path>` and `/dcc get` transfer files straight between clients.
 
 ```toml
 [[irc]]
@@ -205,12 +209,16 @@ Review `download_dir` and `log_dir` in that configuration. Caches written with e
 | Filter the sidebar, then open a line | Type with the pointer over it (or after Shift+Tab), ↑/↓, Enter |
 | Tab per network / next tab | F9 (or click a tab) |
 | Aggregate conversations in window 0 | F6 |
+| Go to a window with something new | Click its number in `[Act: …]` on the status bar |
+| Load older messages | PgUp or the wheel at the top, or `/history N` |
 | Search here / search across networks | Ctrl+F / Ctrl+F again |
 | GIFs / emoji | Ctrl+G / Ctrl+T |
 | Photos, videos, GIFs and files of the conversation | Ctrl+M or `/media` |
 | Files sent and received, by person, in every conversation | Ctrl+D or `/files` |
 | Copy the image or the path of a file, send it on, open it | Click its label or right-click its picture |
-| Mute or unmute a conversation | `/mute` / `/unmute` |
+| Mute or unmute a conversation, a whole server | `/mute` / `/unmute`, `/mute discord:Gophers` |
+| Local name for a conversation or a contact | `/rename [target] name` / `/unrename [target]` |
+| Keep a conversation in a text file | `/log` (off by default) |
 | Hide the messages that match a regex, everywhere | `/hide ^\.\.\.$` / `/unhide ^\.\.\.$` |
 | Pin or unpin a message (banner at the top) | `n` or the right-click menu; click the banner to jump |
 | Local note in the same banner | `/note text` / `/unnote` |
@@ -239,13 +247,16 @@ The documentation is written in English; the interface follows `lang`.
 
 ## Make it yours
 
-Use `/set key value` to change supported settings live. The generated configuration describes every option; `/theme` opens the theme picker.
+Use `/set key value` to change supported settings live. The generated configuration describes every option; `/theme` opens the theme picker. The themes are the ones of Ghostty: an empty `theme` follows your Ghostty configuration, and `terminal` keeps the colours of the terminal.
 
 ```toml
 lang = "en"                  # en, fr, or a fallback chain such as fr+en
 images = "auto"              # auto, kitty, sixel, terminology, halfblock, off
 video = "show"               # first frame; l plays the selected video
 gifplay = "always"           # always, hover (the GIF under the mouse only), off
+link_previews = true         # title, description and thumbnail under a link
+avatars = true               # profile photos beside the names (kitty graphics)
+maps = false                 # true: OpenStreetMap map under a Telegram location
 sidebar_sort = "recent"      # recent, alpha, unread
 sidebar_split = false        # channels, then direct messages
 sidebar_autohide = false     # true: slides away when the mouse leaves it, back at the left edge
