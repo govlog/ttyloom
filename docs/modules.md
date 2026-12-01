@@ -5,7 +5,7 @@
 Each network of TTYloom is a module: a package under `protocols/` that brings
 its configuration, its launch, its commands and its texts. The client
 (`internal/`) names no network. Adding a network is a package and one line in
-`cmd/ttyloom/main.go`, here for an example `matrix` package:
+`cmd/ttyloom/modules.go`, here for an example `matrix` package:
 
 ```go
 func modules() []module.Module {
@@ -152,7 +152,7 @@ fires a hook: set them right, and a hook never answers itself.
 1. `protocols/<x>/`: the backend (`model.Backend`) and `module.go` (`Module`).
 2. `catalog.go` and `i18n/{en,fr}.toml`; the catalogue added to `TestCatalogs`
    and `TestModuleHelpTexts`.
-3. The module added to `modules()` in `cmd/ttyloom/main.go`.
+3. The module added to `modules()` in `cmd/ttyloom/modules.go`.
 4. Tests of the module with a small fake `Host`; `TestCoreNamesNoNetwork`
    still passes (the core names no network).
 5. The README, `docs/guide.md` and the changelog; the documentation is in
