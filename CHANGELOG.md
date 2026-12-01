@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Animated GIFs play in kitty**: in kitty (seen with 0.45), a GIF showed its first picture and did not move. ttyloom sends each picture of an animation in several pieces and named the action on the first piece only; kitty reads a piece with no action as the data of a new image, so no picture was added to the animation. Every piece of a picture now names the action, as the kitty graphics protocol asks. Ghostty accepted the old form.
+
 ## v0.19-beta — 2026-11-30
 
 ### Added

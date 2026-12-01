@@ -89,6 +89,40 @@ func TestKittyChunks(t *testing.T) {
 	}
 }
 
+// kitty reads a chunk with no action as image data (a=t): the frame of an
+// animation whose later chunks do not say a=f is never added, and the
+// animation does not play. Its protocol asks for a=f in every escape code of
+// a frame.
+func TestKittyFrameChunksCarryTheAction(t *testing.T) {
+	data := make([]byte, 10<<10)
+	for i := range data {
+		data[i] = byte(i * 7)
+	}
+	s := KittyFrame(7, data, 100*time.Millisecond)
+	parts := strings.Split(strings.TrimSuffix(s, "\x1b\\"), "\x1b\\")
+	if len(parts) < 3 {
+		t.Fatalf("%d chunks, the test needs 3 or more", len(parts))
+	}
+	var enc strings.Builder
+	for i, p := range parts {
+		head, payload, _ := strings.Cut(strings.TrimPrefix(p, "\x1b_G"), ";")
+		want := "a=f,m=1"
+		switch i {
+		case 0:
+			want = "a=f,f=100,i=7,X=1,z=100,q=2,m=1"
+		case len(parts) - 1:
+			want = "a=f,m=0"
+		}
+		if head != want {
+			t.Fatalf("chunk %d: keys %q, want %q", i, head, want)
+		}
+		enc.WriteString(payload)
+	}
+	if got, err := base64.StdEncoding.DecodeString(enc.String()); err != nil || !bytes.Equal(got, data) {
+		t.Fatalf("the chunks do not give the frame back (%v)", err)
+	}
+}
+
 func TestKittyDeletePlacement(t *testing.T) {
 	if got := KittyDeletePlacement(7, 3); got != "\x1b_Ga=d,d=i,i=7,p=3,q=2\x1b\\" {
 		t.Fatalf("%q", got)

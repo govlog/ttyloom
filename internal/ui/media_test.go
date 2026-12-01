@@ -790,7 +790,8 @@ func TestKittyAnimBudget(t *testing.T) {
 
 // A long GIF goes out over several ticks (kittyStream a tick), never in one
 // burst that would hold the screen; it plays what it has meanwhile (s=2,
-// waiting on its last frame) and loops once whole.
+// waiting on its last frame) and loops once whole. A frame is counted at its
+// first chunk ("a=f,f=100,"): every chunk of a frame carries a=f.
 func TestKittyStreamsLongGif(t *testing.T) {
 	big := bytes.Repeat([]byte{7}, kittyStream*3/4)
 	md := &model.Media{Kind: model.MediaGIF, Loc: 1, State: model.MediaReady, Frames: [][]byte{big, big, big, big},
@@ -798,13 +799,13 @@ func TestKittyStreamsLongGif(t *testing.T) {
 	u, out := animUI(md)
 	out.Reset()
 	u.animate(time.Now().Add(time.Second))
-	if s := out.String(); strings.Count(s, "a=f,") != 2 || !strings.Contains(s, "a=a,i=1,r=1,z=50,s=2") {
-		t.Fatalf("1st tick: %d frames, %q", strings.Count(s, "a=f,"), s[strings.LastIndex(s, "\x1b_G"):])
+	if s := out.String(); strings.Count(s, "a=f,f=100,") != 2 || !strings.Contains(s, "a=a,i=1,r=1,z=50,s=2") {
+		t.Fatalf("1st tick: %d frames, %q", strings.Count(s, "a=f,f=100,"), s[strings.LastIndex(s, "\x1b_G"):])
 	}
 	out.Reset()
 	u.animate(time.Now().Add(2 * time.Second))
-	if s := out.String(); strings.Count(s, "a=f,") != 1 || !strings.Contains(s, "a=a,i=1,r=1,z=50,s=3") {
-		t.Fatalf("2nd tick: %d frames, %q", strings.Count(s, "a=f,"), s[strings.LastIndex(s, "\x1b_G"):])
+	if s := out.String(); strings.Count(s, "a=f,f=100,") != 1 || !strings.Contains(s, "a=a,i=1,r=1,z=50,s=3") {
+		t.Fatalf("2nd tick: %d frames, %q", strings.Count(s, "a=f,f=100,"), s[strings.LastIndex(s, "\x1b_G"):])
 	}
 }
 

@@ -95,12 +95,19 @@ func kittyChunks(ctrl string, data []byte) string {
 	var b strings.Builder
 	b.Grow(len(ctrl) + base64.StdEncoding.EncodedLen(len(data)) + 10*n)
 	var enc [chunk]byte
+	// A chunk after the first carries m alone, except for a frame of an
+	// animation: kitty reads a chunk with no action as image data (a=t), and
+	// its protocol asks for a=f in every escape code of a frame.
+	next := "\x1b_Gm="
+	if strings.HasPrefix(ctrl, "a=f,") {
+		next = "\x1b_Ga=f,m="
+	}
 	for i := 0; i < len(data); i += raw {
 		part := data[i:min(i+raw, len(data))]
 		if i == 0 {
 			b.WriteString("\x1b_G" + ctrl + ",m=")
 		} else {
-			b.WriteString("\x1b_Gm=")
+			b.WriteString(next)
 		}
 		if i+raw < len(data) {
 			b.WriteString("1;")
