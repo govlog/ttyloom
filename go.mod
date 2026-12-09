@@ -11,7 +11,7 @@ require (
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/gotd/contrib v0.26.0
 	github.com/gotd/log v0.1.0
-	github.com/gotd/td v0.166.1
+	github.com/gotd/td v0.177.0
 	github.com/mattn/go-runewidth v0.0.31
 	golang.org/x/image v0.48.0
 	golang.org/x/sys v0.50.0
