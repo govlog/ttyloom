@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.20-beta — 2026-12-16
 
 ### Changed
 
