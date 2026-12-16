@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Go 1.27.5 and dependencies**: the build now asks for Go 1.27.5. gotd/td moves from v0.166.1 to v0.180.0 (Telegram layer 237): an upload to Telegram now sends several parts at once, and a part of a download lost on a closed connection is asked again instead of failing the download. arikawa moves to the head of its `v3` branch: a Discord bot message whose top level holds a text display no longer fails to decode, which lost the event or the page of history that carried it. gorilla/websocket moves to the head of its main branch; GO-2026-6278, the reason for the previous commit, was withdrawn on 9 December. x/crypto, x/net, x/sys, x/text, x/term, x/image, coder/websocket, OpenTelemetry and klauspost/compress move up too, with no change to the code ttyloom runs beyond small fixes; go-runewidth follows Unicode 18.0. Each diff was read before the update. klauspost/compress stays at v1.20.5 for now: v1.21.0 rewrites the gzip decoder that reads Telegram data and is three days old. CI runs govulncheck v1.11.0.
+
 ### Fixed
 
 - **Animated GIFs play in kitty**: in kitty (seen with 0.45), a GIF showed its first picture and did not move. ttyloom sends each picture of an animation in several pieces and named the action on the first piece only; kitty reads a piece with no action as the data of a new image, so no picture was added to the animation. Every piece of a picture now names the action, as the kitty graphics protocol asks. Ghostty accepted the old form.

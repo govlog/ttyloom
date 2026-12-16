@@ -13,52 +13,50 @@ Original texts and checksums are recorded in [manifest.json](manifest.json). Kee
 | `github.com/cenkalti/backoff/v4` | `v4.3.0` | application or tests | [LICENSE](github.com/cenkalti/backoff/v4@v4.3.0/LICENSE) |
 | `github.com/cespare/xxhash/v2` | `v2.3.0` | application or tests | [LICENSE.txt](github.com/cespare/xxhash/v2@v2.3.0/LICENSE.txt) |
 | `github.com/clipperhouse/uax29/v2` | `v2.7.0` | application or tests | [LICENSE](github.com/clipperhouse/uax29/v2@v2.7.0/LICENSE) |
-| `github.com/coder/websocket` | `v1.8.15` | application or tests | [LICENSE.txt](github.com/coder/websocket@v1.8.15/LICENSE.txt) |
-| `github.com/diamondburned/arikawa/v3` | `v3.6.1-0.20260518050745-b430932b3ee1` | application or tests | [LICENSE](github.com/diamondburned/arikawa/v3@v3.6.1-0.20260518050745-b430932b3ee1/LICENSE), [LICENSE](github.com/diamondburned/arikawa/v3@v3.6.1-0.20260518050745-b430932b3ee1/utils/bot/extras/shellwords/LICENSE) |
+| `github.com/coder/websocket` | `v1.8.16` | application or tests | [LICENSE.txt](github.com/coder/websocket@v1.8.16/LICENSE.txt) |
+| `github.com/diamondburned/arikawa/v3` | `v3.6.1-0.20261031043016-e170775edee6` | application or tests | [LICENSE](github.com/diamondburned/arikawa/v3@v3.6.1-0.20261031043016-e170775edee6/LICENSE), [LICENSE](github.com/diamondburned/arikawa/v3@v3.6.1-0.20261031043016-e170775edee6/utils/bot/extras/shellwords/LICENSE) |
 | `github.com/diamondburned/ningen/v3` | `v3.0.1-0.20260306213430-5a08d3a709b4` | application or tests | [LICENSE](github.com/diamondburned/ningen/v3@v3.0.1-0.20260306213430-5a08d3a709b4/LICENSE) |
-| `github.com/dlclark/regexp2` | `v1.12.0` | declared; not imported on this platform | [LICENSE](github.com/dlclark/regexp2@v1.12.0/LICENSE) |
+| `github.com/dlclark/regexp2/v2` | `v2.13.3` | declared; not imported on this platform | [LICENSE](github.com/dlclark/regexp2/v2@v2.13.3/LICENSE) |
 | `github.com/ergochat/irc-go` | `v0.7.0` | application or tests | [LICENSE](github.com/ergochat/irc-go@v0.7.0/LICENSE), [LICENSE](github.com/ergochat/irc-go@v0.7.0/ircevent/LICENSE) |
 | `github.com/fatih/color` | `v1.19.0` | declared; not imported on this platform | [LICENSE.md](github.com/fatih/color@v1.19.0/LICENSE.md) |
-| `github.com/ghodss/yaml` | `v1.0.0` | declared; not imported on this platform | [LICENSE](github.com/ghodss/yaml@v1.0.0/LICENSE) |
 | `github.com/go-faster/errors` | `v0.8.0` | application or tests | [LICENSE](github.com/go-faster/errors@v0.8.0/LICENSE) |
 | `github.com/go-faster/jx` | `v1.2.0` | application or tests | [LICENSE](github.com/go-faster/jx@v1.2.0/LICENSE), [LICENSE](github.com/go-faster/jx@v1.2.0/testdata/test_parsing/LICENSE) |
 | `github.com/go-faster/xor` | `v1.0.0` | application or tests | [LICENSE](github.com/go-faster/xor@v1.0.0/LICENSE) |
 | `github.com/go-faster/yaml` | `v0.4.6` | declared; not imported on this platform | [AUTHORS](github.com/go-faster/yaml@v0.4.6/AUTHORS), [LICENSE-APACHE](github.com/go-faster/yaml@v0.4.6/LICENSE-APACHE), [LICENSE-MIT](github.com/go-faster/yaml@v0.4.6/LICENSE-MIT), [NOTICE](github.com/go-faster/yaml@v0.4.6/NOTICE), [License](github.com/go-faster/yaml@v0.4.6/testdata/yaml_suite/License) |
 | `github.com/google/uuid` | `v1.6.0` | declared; not imported on this platform | [LICENSE](github.com/google/uuid@v1.6.0/LICENSE) |
 | `github.com/gorilla/schema` | `v1.4.1` | application or tests | [LICENSE](github.com/gorilla/schema@v1.4.1/LICENSE) |
-| `github.com/gorilla/websocket` | `v1.5.4-0.20240701034025-d67f41855da4` | application or tests | [AUTHORS](github.com/gorilla/websocket@v1.5.4-0.20240701034025-d67f41855da4/AUTHORS), [LICENSE](github.com/gorilla/websocket@v1.5.4-0.20240701034025-d67f41855da4/LICENSE) |
+| `github.com/gorilla/websocket` | `v1.5.4-0.20250319132907-e064f32e3674` | application or tests | [AUTHORS](github.com/gorilla/websocket@v1.5.4-0.20250319132907-e064f32e3674/AUTHORS), [LICENSE](github.com/gorilla/websocket@v1.5.4-0.20250319132907-e064f32e3674/LICENSE) |
 | `github.com/gotd/contrib` | `v0.26.0` | application or tests | [LICENSE](github.com/gotd/contrib@v0.26.0/LICENSE), [LICENSE](github.com/gotd/contrib@v0.26.0/http_range/LICENSE) |
 | `github.com/gotd/ige` | `v0.3.0` | application or tests | [LICENSE](github.com/gotd/ige@v0.3.0/LICENSE) |
 | `github.com/gotd/log` | `v0.1.0` | application or tests | [LICENSE](github.com/gotd/log@v0.1.0/LICENSE) |
 | `github.com/gotd/neo` | `v0.1.5` | application or tests | [LICENSE](github.com/gotd/neo@v0.1.5/LICENSE) |
-| `github.com/gotd/td` | `v0.166.1` | application or tests | [LICENSE](github.com/gotd/td@v0.166.1/LICENSE) |
-| `github.com/klauspost/compress` | `v1.20.4` | application or tests | [LICENSE](github.com/klauspost/compress@v1.20.4/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.4/gzhttp/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.4/internal/lz4ref/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.4/internal/snapref/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.4/s2/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.4/s2/cmd/internal/filepathx/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.4/s2/cmd/internal/readahead/LICENSE), [AUTHORS](github.com/klauspost/compress@v1.20.4/snappy/AUTHORS), [LICENSE](github.com/klauspost/compress@v1.20.4/snappy/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.4/snappy/xerial/LICENSE), [LICENSE.txt](github.com/klauspost/compress@v1.20.4/zstd/internal/xxhash/LICENSE.txt) |
+| `github.com/gotd/td` | `v0.180.0` | application or tests | [LICENSE](github.com/gotd/td@v0.180.0/LICENSE) |
+| `github.com/klauspost/compress` | `v1.20.5` | application or tests | [LICENSE](github.com/klauspost/compress@v1.20.5/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.5/gzhttp/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.5/internal/lz4ref/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.5/internal/snapref/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.5/s2/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.5/s2/cmd/internal/filepathx/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.5/s2/cmd/internal/readahead/LICENSE), [AUTHORS](github.com/klauspost/compress@v1.20.5/snappy/AUTHORS), [LICENSE](github.com/klauspost/compress@v1.20.5/snappy/LICENSE), [LICENSE](github.com/klauspost/compress@v1.20.5/snappy/xerial/LICENSE), [LICENSE.txt](github.com/klauspost/compress@v1.20.5/zstd/internal/xxhash/LICENSE.txt) |
 | `github.com/mattn/go-colorable` | `v0.1.16` | declared; not imported on this platform | [LICENSE](github.com/mattn/go-colorable@v0.1.16/LICENSE) |
 | `github.com/mattn/go-isatty` | `v0.0.24` | declared; not imported on this platform | [LICENSE](github.com/mattn/go-isatty@v0.0.24/LICENSE) |
-| `github.com/mattn/go-runewidth` | `v0.0.31` | application or tests | [LICENSE](github.com/mattn/go-runewidth@v0.0.31/LICENSE) |
-| `github.com/ogen-go/ogen` | `v1.25.0` | declared; not imported on this platform | [LICENSE](github.com/ogen-go/ogen@v1.25.0/LICENSE), [LICENSE](github.com/ogen-go/ogen@v1.25.0/swaggerui/dist/LICENSE), [NOTICE](github.com/ogen-go/ogen@v1.25.0/swaggerui/dist/NOTICE) |
+| `github.com/mattn/go-runewidth` | `v0.0.33` | application or tests | [LICENSE](github.com/mattn/go-runewidth@v0.0.33/LICENSE) |
+| `github.com/ogen-go/ogen` | `v1.27.0` | declared; not imported on this platform | [LICENSE](github.com/ogen-go/ogen@v1.27.0/LICENSE), [LICENSE](github.com/ogen-go/ogen@v1.27.0/swaggerui/dist/LICENSE), [NOTICE](github.com/ogen-go/ogen@v1.27.0/swaggerui/dist/NOTICE) |
 | `github.com/pkg/errors` | `v0.9.1` | application or tests | [LICENSE](github.com/pkg/errors@v0.9.1/LICENSE) |
 | `github.com/refraction-networking/utls` | `v1.8.2` | application or tests | [LICENSE](github.com/refraction-networking/utls@v1.8.2/LICENSE), [LICENSE](github.com/refraction-networking/utls@v1.8.2/dicttls/LICENSE) |
 | `github.com/segmentio/asm` | `v1.2.1` | application or tests | [LICENSE](github.com/segmentio/asm@v1.2.1/LICENSE) |
 | `github.com/shopspring/decimal` | `v1.6.0` | declared; not imported on this platform | [LICENSE](github.com/shopspring/decimal@v1.6.0/LICENSE) |
 | `github.com/twmb/murmur3` | `v1.2.2` | application or tests | [LICENSE](github.com/twmb/murmur3@v1.2.2/LICENSE) |
-| `github.com/yuin/goldmark` | `v1.8.7` | declared; not imported on this platform | [LICENSE](github.com/yuin/goldmark@v1.8.7/LICENSE) |
-| `go.opentelemetry.io/otel` | `v1.47.0` | application or tests | [LICENSE](go.opentelemetry.io/otel@v1.47.0/LICENSE) |
-| `go.opentelemetry.io/otel/metric` | `v1.47.0` | application or tests | [LICENSE](go.opentelemetry.io/otel/metric@v1.47.0/LICENSE) |
-| `go.opentelemetry.io/otel/trace` | `v1.47.0` | application or tests | [LICENSE](go.opentelemetry.io/otel/trace@v1.47.0/LICENSE) |
+| `github.com/yuin/goldmark` | `v1.8.8` | declared; not imported on this platform | [LICENSE](github.com/yuin/goldmark@v1.8.8/LICENSE) |
+| `go.opentelemetry.io/otel` | `v1.48.0` | application or tests | [LICENSE](go.opentelemetry.io/otel@v1.48.0/LICENSE) |
+| `go.opentelemetry.io/otel/metric` | `v1.48.0` | application or tests | [LICENSE](go.opentelemetry.io/otel/metric@v1.48.0/LICENSE) |
+| `go.opentelemetry.io/otel/trace` | `v1.48.0` | application or tests | [LICENSE](go.opentelemetry.io/otel/trace@v1.48.0/LICENSE) |
 | `go.uber.org/atomic` | `v1.12.0` | application or tests | [LICENSE.txt](go.uber.org/atomic@v1.12.0/LICENSE.txt) |
 | `go.uber.org/multierr` | `v1.11.0` | application or tests | [LICENSE.txt](go.uber.org/multierr@v1.11.0/LICENSE.txt) |
 | `go.uber.org/zap` | `v1.28.0` | declared; not imported on this platform | [LICENSE](go.uber.org/zap@v1.28.0/LICENSE) |
-| `golang.org/x/crypto` | `v0.59.0` | application or tests | [LICENSE](golang.org/x/crypto@v0.59.0/LICENSE), [PATENTS](golang.org/x/crypto@v0.59.0/PATENTS) |
-| `golang.org/x/exp` | `v0.0.0-20261118215729-2791e4028fd4` | declared; not imported on this platform | [LICENSE](golang.org/x/exp@v0.0.0-20261118215729-2791e4028fd4/LICENSE), [PATENTS](golang.org/x/exp@v0.0.0-20261118215729-2791e4028fd4/PATENTS) |
-| `golang.org/x/image` | `v0.48.0` | application or tests | [LICENSE](golang.org/x/image@v0.48.0/LICENSE), [PATENTS](golang.org/x/image@v0.48.0/PATENTS) |
-| `golang.org/x/mod` | `v0.43.0` | declared; not imported on this platform | [LICENSE](golang.org/x/mod@v0.43.0/LICENSE), [PATENTS](golang.org/x/mod@v0.43.0/PATENTS) |
-| `golang.org/x/net` | `v0.63.0` | application or tests | [LICENSE](golang.org/x/net@v0.63.0/LICENSE), [PATENTS](golang.org/x/net@v0.63.0/PATENTS) |
+| `golang.org/x/crypto` | `v0.62.0` | application or tests | [LICENSE](golang.org/x/crypto@v0.62.0/LICENSE), [PATENTS](golang.org/x/crypto@v0.62.0/PATENTS) |
+| `golang.org/x/exp` | `v0.0.0-20261214193729-c46b427933ef` | declared; not imported on this platform | [LICENSE](golang.org/x/exp@v0.0.0-20261214193729-c46b427933ef/LICENSE), [PATENTS](golang.org/x/exp@v0.0.0-20261214193729-c46b427933ef/PATENTS) |
+| `golang.org/x/image` | `v0.49.0` | application or tests | [LICENSE](golang.org/x/image@v0.49.0/LICENSE), [PATENTS](golang.org/x/image@v0.49.0/PATENTS) |
+| `golang.org/x/mod` | `v0.44.0` | declared; not imported on this platform | [LICENSE](golang.org/x/mod@v0.44.0/LICENSE), [PATENTS](golang.org/x/mod@v0.44.0/PATENTS) |
+| `golang.org/x/net` | `v0.65.0` | application or tests | [LICENSE](golang.org/x/net@v0.65.0/LICENSE), [PATENTS](golang.org/x/net@v0.65.0/PATENTS) |
 | `golang.org/x/sync` | `v0.25.0` | application or tests | [LICENSE](golang.org/x/sync@v0.25.0/LICENSE), [PATENTS](golang.org/x/sync@v0.25.0/PATENTS) |
-| `golang.org/x/sys` | `v0.50.0` | application or tests | [LICENSE](golang.org/x/sys@v0.50.0/LICENSE), [PATENTS](golang.org/x/sys@v0.50.0/PATENTS) |
-| `golang.org/x/term` | `v0.48.0` | application or tests | [LICENSE](golang.org/x/term@v0.48.0/LICENSE), [PATENTS](golang.org/x/term@v0.48.0/PATENTS) |
-| `golang.org/x/text` | `v0.44.0` | application or tests | [LICENSE](golang.org/x/text@v0.44.0/LICENSE), [PATENTS](golang.org/x/text@v0.44.0/PATENTS) |
+| `golang.org/x/sys` | `v0.51.0` | application or tests | [LICENSE](golang.org/x/sys@v0.51.0/LICENSE), [PATENTS](golang.org/x/sys@v0.51.0/PATENTS) |
+| `golang.org/x/term` | `v0.49.0` | application or tests | [LICENSE](golang.org/x/term@v0.49.0/LICENSE), [PATENTS](golang.org/x/term@v0.49.0/PATENTS) |
+| `golang.org/x/text` | `v0.45.0` | application or tests | [LICENSE](golang.org/x/text@v0.45.0/LICENSE), [PATENTS](golang.org/x/text@v0.45.0/PATENTS) |
 | `golang.org/x/time` | `v0.16.0` | application or tests | [LICENSE](golang.org/x/time@v0.16.0/LICENSE), [PATENTS](golang.org/x/time@v0.16.0/PATENTS) |
-| `golang.org/x/tools` | `v0.53.0` | declared; not imported on this platform | [LICENSE](golang.org/x/tools@v0.53.0/LICENSE), [PATENTS](golang.org/x/tools@v0.53.0/PATENTS) |
-| `gopkg.in/yaml.v2` | `v2.4.0` | declared; not imported on this platform | [LICENSE](gopkg.in/yaml.v2@v2.4.0/LICENSE), [LICENSE.libyaml](gopkg.in/yaml.v2@v2.4.0/LICENSE.libyaml), [NOTICE](gopkg.in/yaml.v2@v2.4.0/NOTICE) |
+| `golang.org/x/tools` | `v0.54.0` | declared; not imported on this platform | [LICENSE](golang.org/x/tools@v0.54.0/LICENSE), [PATENTS](golang.org/x/tools@v0.54.0/PATENTS) |
 | `rsc.io/qr` | `v0.2.0` | application or tests | [LICENSE](rsc.io/qr@v0.2.0/LICENSE) |

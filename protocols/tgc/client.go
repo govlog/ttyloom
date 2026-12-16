@@ -250,7 +250,7 @@ func (c *Client) Resolve(ctx context.Context, q string, join bool, request uint6
 		defer c.Guard("Resolve", func(err string) { c.Post(model.EvChat{Request: request, Query: q, Err: err}) })
 		p, err := c.memberPeer(ctx, q) // a TDLib id already seen: no network
 		if ch, ok := p.(peers.Channel); err == nil && ok && join && ch.Left() {
-			_, err = c.api.ChannelsJoinChannel(ctx, ch.InputChannel())
+			_, err = c.api.ChannelsJoinChannel(ctx, &tg.ChannelsJoinChannelRequest{Channel: ch.InputChannel()})
 		}
 		if err != nil {
 			c.Post(model.EvChat{Request: request, Query: q, Err: err.Error()})

@@ -24,7 +24,7 @@ updated with each change since.
 
 This manual covers installation, accounts, every configuration option, commands,
 mouse controls and keyboard shortcuts on Linux. The amd64 and arm64 binaries
-do not need Go. Building from source requires **Go 1.27.4 or newer**.
+do not need Go. Building from source requires **Go 1.27.5 or newer**.
 
 **TTYloom** is a terminal client for **Telegram, Discord and IRC**, inspired by
 **ircii** and **BitchX**: numbered message windows, a status bar and an input
@@ -52,7 +52,7 @@ OAuth login are not supported.
 
 ## Requirements
 
-- For source builds only: [Go 1.27.4 or newer](https://go.dev/dl/).
+- For source builds only: [Go 1.27.5 or newer](https://go.dev/dl/).
 - Optional: `ffmpeg` and `ffprobe` for videos, animated WebP, the waveform of
   a voice message or an audio file when the network sends none, and the
   metadata of a video sent with `/send`. Actual GIF files are decoded in Go.
