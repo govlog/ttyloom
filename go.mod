@@ -13,10 +13,10 @@ require (
 	github.com/gotd/log v0.1.0
 	github.com/gotd/td v0.166.1
 	github.com/mattn/go-runewidth v0.0.31
-	golang.org/x/image v0.48.0
-	golang.org/x/sys v0.50.0
+	golang.org/x/image v0.49.0
+	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.48.0
-	golang.org/x/text v0.44.0
+	golang.org/x/text v0.45.0
 	rsc.io/qr v0.2.0
 )
 
